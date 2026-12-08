@@ -3,6 +3,7 @@
 
 #include <alpaka/alpaka.hpp>
 #include <cmath>
+#include <xtd/xtd.h>
 
 #include "FWCore/Utilities/interface/isFinite.h"  // bit-pattern finiteness test for the DNN-gate inputs
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
@@ -150,10 +151,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                                          const float z3,
                                                          const float ptmin,
                                                          const float maxRZTolerance) {
-      float dr13 = std::abs(r1 - r3);
+      float dr13 = xtd::abs(r1 - r3);
       float dist13Squared = dr13 * dr13 + (z1 - z3) * (z1 - z3);
 
-      float pMin = ptmin * std::sqrt(dist13Squared);  // this needs to be divided by dr13 later
+      float pMin = ptmin * xtd::sqrt(dist13Squared);  // this needs to be divided by dr13 later
 
       float tan_12_13_half_mul_dist13Squared = fabs(z1 * (r2 - r3) + z2 * (r3 - r1) + z3 * (r1 - r2));
       bool aligned = tan_12_13_half_mul_dist13Squared * pMin <= maxRZTolerance * dist13Squared * dr13;
@@ -211,7 +212,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       // |dca0| < maxTip * |curvature| (upstream's CACell::dcaCut), plus an additive floor that is
       // inert unless configured: the geometry builder writes -1 for an unset floorDCA and
       // std::max(-1.f, 0.f) == 0.
-      float maxTipTimesCurvature = maxTip * absCurvature + std::max(floorTipTimesCurvature, 0.f);
+      float maxTipTimesCurvature = maxTip * absCurvature + xtd::max(floorTipTimesCurvature, 0.f);
       bool compatible = tipTimesCurvature < maxTipTimesCurvature;
 
 #ifdef CA_DEBUG
@@ -260,7 +261,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return true;  // cut disabled
       }
 
-      float dPhiDiff = std::abs(dPhi12 - curvatureVectorHits * dr12);
+      float dPhiDiff = xtd::abs(dPhi12 - curvatureVectorHits * dr12);
       bool compatible = dPhiDiff < maxVectorHitInnerDoubletDCurv * dr12;
 
 #ifdef CA_DEBUG
@@ -307,7 +308,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           "TripletCuts::vectorHitsCurvCompatibleWithTriplet;resid=%.6f;sigma=%.6f;maxVectorHitGeomCurvSigma=%.4f;"
           "compatible=%d\n",
           resid,
-          std::sqrt(1.f / weightSum),
+          xtd::sqrt(1.f / weightSum),
           maxVectorHitGeomCurvSigma,
           compatible ? 1 : 0);
 #endif
@@ -326,7 +327,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return true;  // cut disabled
       }
 
-      float phiResid = std::abs(dPhi12 * dr13 - dPhi13 * dr12);
+      float phiResid = xtd::abs(dPhi12 * dr13 - dPhi13 * dr12);
       bool compatible = phiResid < maxPhiResid * dr13;
 
 #ifdef CA_DEBUG
@@ -395,7 +396,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       float y3 = outer.y3();
       CircleEq<float> eq(x1, y1, x2, y2, x3, y3);
       curvature = eq.curvature();
-      float absCurvature = std::abs(curvature);
+      float absCurvature = xtd::abs(curvature);
 
       // apply alignment in XY plane cut
       if (!alignedXY(absCurvature, tripletCuts.maxCurv())) {
@@ -405,7 +406,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       // apply beamspot compatibility cut. The threshold is anchored at the triplet's innermost layer
       // L1, i.e. read from the INNER cell's layer-pair row (L1,L2), on every topology (see the
       // parameter note above); floorDCA comes from the same row.
-      float tipTimesCurvature = std::abs(eq.dca0());
+      float tipTimesCurvature = xtd::abs(eq.dca0());
       if (!beamspotCompatibleXY(
               absCurvature, tipTimesCurvature, tripletCuts[innerPairId].maxDCA(), tripletCuts[innerPairId].floorDCA())) {
         return false;
@@ -475,16 +476,16 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             float den = 1.f + r * r * d * d;
             float w = den * den * den / (s * s);
             sum_weights += w;
-            sum_weightsTimesCurv += w * d / std::sqrt(den);
+            sum_weightsTimesCurv += w * d / xtd::sqrt(den);
 
             float sPrec = vectorHit.dPhiDrError();
             if (sPrec > 0.f && r > 0.f) {
               float x = hh[hitId].xGlobal(), y = hh[hitId].yGlobal();
               // Measurement error plus multiple scattering.
-              float sk = sPrec / (den * std::sqrt(den));
+              float sk = sPrec / (den * xtd::sqrt(den));
               float sMS = caVectorHitMS::kThetaPerCurv * absCurvature / r;
               float wPrec = 1.f / (sk * sk + sMS * sMS);
-              residSum += wPrec * (d / std::sqrt(den) - circleKappaAt(eq, x, y));
+              residSum += wPrec * (d / xtd::sqrt(den) - circleKappaAt(eq, x, y));
               weightSum += wPrec;
             }
           };
@@ -521,7 +522,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           const float dPhiDr13Dump = dPhi13 / dr13;
           const float rmidDump = 0.5f * (r1 + r3);
           const float conv2Dump = 1.f + rmidDump * rmidDump * dPhiDr13Dump * dPhiDr13Dump;
-          const float curvature13Dump = dPhiDr13Dump / std::sqrt(conv2Dump);
+          const float curvature13Dump = dPhiDr13Dump / xtd::sqrt(conv2Dump);
           dumpFeat[0] = absCurvature;
           dumpFeat[1] = tipTimesCurvature;
           dumpFeat[2] = dcaDump;
@@ -571,18 +572,18 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           const float dPhiDr13Dnn = dPhi13 / dr13;
           const float rmidDnn = 0.5f * (r1 + r3);
           const float conv2Dnn = 1.f + rmidDnn * rmidDnn * dPhiDr13Dnn * dPhiDr13Dnn;
-          const float curvature13Dnn = dPhiDr13Dnn / std::sqrt(conv2Dnn);
+          const float curvature13Dnn = dPhiDr13Dnn / xtd::sqrt(conv2Dnn);
           // derived features (each a handful of FLOPs vs the ~6k-MAC MLP evaluation)
           const float vectorHitCirclePull =
-              (curvatureVectorHits - curvature) / std::sqrt(std::max(curvatureVectorHitsErrSquared, kEps));
-          const float vectorHitCircleRatio = curvatureVectorHits / (std::abs(curvature) + kEps);
+              (curvatureVectorHits - curvature) / xtd::sqrt(xtd::max(curvatureVectorHitsErrSquared, kEps));
+          const float vectorHitCircleRatio = curvatureVectorHits / (xtd::abs(curvature) + kEps);
           const float curv13Resid = curvature13Dnn - curvature;
           const float rzResid = z2 - (z1 + (r2 - r1) * (z3 - z1) / (dr13 + kEps));
           const float cotTheta = (z3 - z1) / (dr13 + kEps);
           const float dPhiRatio = dPhi12 / ((dPhi23 >= 0.f) ? (dPhi23 + kEps) : (dPhi23 - kEps));
-          const float logAbsCurv = std::log1p(absCurvature * 1e3f);
-          const float logErrSq = std::log1p(curvatureVectorHitsErrSquared * 1e6f);
-          const float logDca = std::log1p(std::abs(dcaDnn));
+          const float logAbsCurv = xtd::log1p(absCurvature * 1e3f);
+          const float logErrSq = xtd::log1p(curvatureVectorHitsErrSquared * 1e6f);
+          const float logDca = xtd::log1p(xtd::abs(dcaDnn));
           const float layGap12 = float(int(cc[outer.layerPairId()].layerPair()[0]) - int(innerCell.innerLayer(cc)));
           const float layGap23 =
               float(int(cc[outer.layerPairId()].layerPair()[1]) - int(cc[outer.layerPairId()].layerPair()[0]));

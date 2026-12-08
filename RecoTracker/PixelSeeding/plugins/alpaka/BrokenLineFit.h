@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackingRecHitSoA/interface/TrackingRecHitsSoA.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
@@ -98,7 +99,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         float ux, uy, uz;
 #endif
 
-        float incr = std::max(1.f, float(nHits) / float(hitsInFit));
+        float incr = xtd::max(1.f, float(nHits) / float(hitsInFit));
         float n = 0;
         for (uint32_t i = 0; i < hitsInFit; ++i) {
           int j = int(n + 0.5f);  // round
@@ -117,13 +118,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           bool nok = (status.isBigY | status.isOneY);
           // compute cotanbeta and use it to recompute error
           dp.frame.rotation().multiply(dx, dy, dz, ux, uy, uz);
-          auto cb = std::abs(uy / uz);
+          auto cb = xtd::abs(uy / uz);
           int bin =
               int(cb * (float(phase1PixelTopology::pixelThickess) / float(phase1PixelTopology::pixelPitchY)) * 8.f) - 4;
           int low_value = 0;
           int high_value = CPEFastParametrisation::kNumErrorBins - 1;
           // return estimated bin value truncated to [0, 15]
-          bin = std::clamp(bin, low_value, high_value);
+          bin = xtd::clamp(bin, low_value, high_value);
           float yerr = dp.sigmay[bin] * 1.e-4f;  // toCM
           yerr *= dp.yfact[qbin];                // inflate
           yerr *= yerr;
@@ -173,10 +174,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
 #ifdef BROKENLINE_DEBUG
         // any NaN value should cause the track to be rejected at a later stage
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(0)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(1)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(2)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(3)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(0)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(1)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(2)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(3)));
 #endif
       }
     }
@@ -224,8 +225,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         brokenline::circleFit(acc, hits, hits_ge, fast_fit, bField, data, circle);
 
         reco::copyFromCircle(results_view, circle.par, circle.cov, line.par, line.cov, 1.f / float(bField), tkid);
-        results_view[tkid].pt() = float(bField) / float(std::abs(circle.par(2)));
-        results_view[tkid].eta() = alpaka::math::asinh(acc, line.par(0));
+        results_view[tkid].pt() = float(bField) / float(xtd::abs(circle.par(2)));
+        results_view[tkid].eta() = xtd::asinh(line.par(0));
         results_view[tkid].chi2() = (circle.chi2 + line.chi2) / (2 * N - 5);
 
 #ifdef BROKENLINE_DEBUG

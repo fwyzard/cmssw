@@ -15,6 +15,7 @@
 #include <array>
 #include <cmath>
 #include <type_traits>
+#include <xtd/xtd.h>
 
 #include "CATripletDNNWeights.h"
 
@@ -115,7 +116,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       for (int k = 0; k < kNH2; ++k) {
         o += h2[k] * kW3[k];  // kW3 [kNH2][1]
       }
-      return 1.f / (1.f + std::exp(-o));  // sigmoid
+      return 1.f / (1.f + xtd::exp(-o));  // sigmoid
     }
 
   }  // namespace caTripletDNN_eval

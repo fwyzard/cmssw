@@ -8,6 +8,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/Math/interface/approx_atan2.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/VecArray.h"
@@ -130,8 +131,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
                   auto ri = ca.inner_r(hh);
                   float dphi = short2phi(iphio - iphii);
                   float dr = ro - ri;
-                  auto dPhiDiffA = std::abs(dphi - dr * ca.inner_dPhiDr(hh));
-                  auto dPhiDiffB = std::abs(dphi - dr * cb.inner_dPhiDr(hh));
+                  auto dPhiDiffA = xtd::abs(dphi - dr * ca.inner_dPhiDr(hh));
+                  auto dPhiDiffB = xtd::abs(dphi - dr * cb.inner_dPhiDr(hh));
 
                   // keep the one that agrees better (smaller abs dPhiDiff), the one with the larger inner hit
                   // id on a tie, and kill the other cell

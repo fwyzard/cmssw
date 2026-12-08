@@ -8,6 +8,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/Math/interface/approx_atan2.h"
 #include "DataFormats/SiPixelClusterSoA/interface/ClusteringConstants.h"
@@ -132,10 +133,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
     if (onlyBarrel) {
       // The outer cluster size is read only here, where the outer hit is a barrel pixel one.
       auto so = caStructures::clusterSizeY(hh, o);
-      return so > 0 && std::abs(so - mes) > dy;
+      return so > 0 && xtd::abs(so - mes) > dy;
     }
     return innerBarrel &&
-           std::abs(mes - int(std::abs(dz / dr) * doubletCuts.dzdrFact() + 0.5f)) > doubletCuts.maxDSizePred();
+           xtd::abs(mes - int(xtd::abs(dz / dr) * doubletCuts.dzdrFact() + 0.5f)) > doubletCuts.maxDSizePred();
   }
 
   template <typename TrackerTraits, alpaka::concepts::Acc TAcc>
@@ -347,14 +348,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
         auto dr = ro - ri;
 #ifdef DOUBLETS_DEBUG
         printf("dr: %4.3f, %4.3f, %4.3f --> %d\n", ri, ro, dr, (dr > doubletCuts.maxDR()[pairLayerId]));
-        printf("zi: %4.3f, zo: %4.3f, std::abs((zi * ro - ri * zo)): %4.3f --> %d\n",
+        printf("zi: %4.3f, zo: %4.3f, xtd::abs((zi * ro - ri * zo)): %4.3f --> %d\n",
                zi,
                zo,
-               std::abs((zi * ro - ri * zo)),
-               (std::abs((zi * ro - ri * zo)) > doubletCuts.maxZ0()[pairLayerId] * dr));
+               xtd::abs((zi * ro - ri * zo)),
+               (xtd::abs((zi * ro - ri * zo)) > doubletCuts.maxZ0()[pairLayerId] * dr));
 #endif
         return dr > doubletCuts.maxDR()[pairLayerId] || dr < 0 ||
-               std::abs((zi * ro - ri * zo)) > doubletCuts.maxZ0()[pairLayerId] * dr;
+               xtd::abs((zi * ro - ri * zo)) > doubletCuts.maxZ0()[pairLayerId] * dr;
       };
 
       auto iphicut = doubletCuts.maxDPhi()[pairLayerId];
@@ -464,7 +465,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
           }
 
           auto mop = hh[oi].iphi();
-          uint16_t idphi = std::min(std::abs(int16_t(mop - mep)), std::abs(int16_t(mep - mop)));
+          uint16_t idphi = xtd::min(xtd::abs(int16_t(mop - mep)), xtd::abs(int16_t(mep - mop)));
 
           if (idphi > iphicut) {
 #ifdef DOUBLETS_DEBUG
@@ -507,28 +508,28 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
 
               float sinI = cx * tiy - cy * tix, cosI = cx * tix + cy * tiy;
               float sinO = cx * toy - cy * tox, cosO = cx * tox + cy * toy;
-              float normI = ri * std::sqrt(den_i), normO = ro * std::sqrt(den_o);
+              float normI = ri * xtd::sqrt(den_i), normO = ro * xtd::sqrt(den_o);
               float chord2 = cx * cx + cy * cy;
               float norm = chord2 * normI * normO;
 
               float resid = (norm > 0.f) ? (sinI * cosO + cosI * sinO) / norm : 0.f;
               float sbi = ri * s_i / den_i, sbo = ro * s_o / den_o;
               // Multiple scattering between the two layers.
-              float kappaEst = std::abs(d_i * ri / normI + d_o * ro / normO);
+              float kappaEst = xtd::abs(d_i * ri / normI + d_o * ro / normO);
               float sMS = caVectorHitMS::kThetaPerCurv * kappaEst;
               float combined_err2 = sbi * sbi + sbo * sbo + sMS * sMS;
-              float significance = std::abs(resid) / std::sqrt(combined_err2);
+              float significance = xtd::abs(resid) / xtd::sqrt(combined_err2);
 
               // Bending: the two vector hits must measure the same bend, within the errors and the difference
               // allowed by maxVectorHitTip.
-              float k_i = d_i / std::sqrt(den_i), k_o = d_o / std::sqrt(den_o);
-              float sk_i = s_i / (den_i * std::sqrt(den_i)), sk_o = s_o / (den_o * std::sqrt(den_o));
+              float k_i = d_i / xtd::sqrt(den_i), k_o = d_o / xtd::sqrt(den_o);
+              float sk_i = s_i / (den_i * xtd::sqrt(den_i)), sk_o = s_o / (den_o * xtd::sqrt(den_o));
               float drPair = ro - ri;
               float sMSk = (drPair > 0.f) ? sMS / drPair : 0.f;  // an angle over the lever arm is a curvature
-              float tipBound = doubletCuts.maxVectorHitTip() * std::abs(1.f / (ri * ri) - 1.f / (ro * ro));
-              float curvWindow = vectorHitSigmaCut * std::sqrt(sk_i * sk_i + sk_o * sk_o + sMSk * sMSk) + tipBound;
+              float tipBound = doubletCuts.maxVectorHitTip() * xtd::abs(1.f / (ri * ri) - 1.f / (ro * ro));
+              float curvWindow = vectorHitSigmaCut * xtd::sqrt(sk_i * sk_i + sk_o * sk_o + sMSk * sMSk) + tipBound;
 
-              if (significance > vectorHitSigmaCut || std::abs(k_i - k_o) > curvWindow) {
+              if (significance > vectorHitSigmaCut || xtd::abs(k_i - k_o) > curvWindow) {
 #ifdef DOUBLETS_DEBUG
                 printf("Killed here 10: vector hit sigma cut (sig=%.2f > cut=%.2f, barrel_i=%d barrel_o=%d)\n",
                        significance,
@@ -551,21 +552,21 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::caPixelDoublets {
               if (dr > 0.f) {
                 float dphidr_doublet = signed_dphi / dr;
                 float den_d = 1.f + ro * ro * dphidr_doublet * dphidr_doublet;
-                float sqrt_den_d = std::sqrt(den_d);
+                float sqrt_den_d = xtd::sqrt(den_d);
                 float k_doublet = dphidr_doublet / sqrt_den_d;
 
                 float d_o = hh.vectorHit(oi).dPhiDr(), s_o = hh.vectorHit(oi).dPhiDrError();
                 float den_o = 1.f + ro * ro * d_o * d_o;
-                float sqrt_den_o = std::sqrt(den_o);
+                float sqrt_den_o = xtd::sqrt(den_o);
                 float k_vector_hit = d_o / sqrt_den_o;
                 float sk_vector_hit = s_o / (den_o * sqrt_den_o);
 
                 float tipTerm = doubletCuts.maxVectorHitTip() * dr / (ri * ro * ro);
                 // Multiple scattering between the two layers.
-                float msTerm = caVectorHitMS::kThetaPerCurv * 2.f * std::abs(k_vector_hit) / dr;
+                float msTerm = caVectorHitMS::kThetaPerCurv * 2.f * xtd::abs(k_vector_hit) / dr;
                 float err2 = sk_vector_hit * sk_vector_hit + tipTerm * tipTerm + msTerm * msTerm;
                 if (err2 > 0.f) {
-                  float significance = std::abs(k_doublet - k_vector_hit) / std::sqrt(err2);
+                  float significance = xtd::abs(k_doublet - k_vector_hit) / xtd::sqrt(err2);
                   if (significance > vectorHitSigmaCut) {
 #ifdef DOUBLETS_DEBUG
                     printf("Killed here 11: pixel-vector-hit kappa cut (sig=%.2f > cut=%.2f)\n",

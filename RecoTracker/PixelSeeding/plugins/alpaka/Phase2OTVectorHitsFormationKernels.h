@@ -6,6 +6,7 @@
 
 #include <alpaka/alpaka.hpp>
 #include <xtd/math/isfinite.h>
+#include <xtd/xtd.h>
 
 #include "DataFormats/Math/interface/approx_atan2.h"
 #include "DataFormats/TrackingRecHitSoA/interface/OTRecHitsSoA.h"
@@ -21,9 +22,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
     // origin->hit vector is projected on the stack frame (zLoc = lower->upper stack direction,
     // xLoc = lower local-x made orthogonal to zLoc) and the local slope lVx / lVz is multiplied by
     // the sensor separation. Returns 0 for degenerate inputs.
-    template <typename TAcc>
     ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeParallaxCorrection(
-        TAcc const& acc,
         float gx_lower,
         float gy_lower,
         float gz_lower,
@@ -56,8 +55,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return 0.0f;
       }
 
-      if (alpaka::math::abs(acc, zLocN2 - 1.0f) > 1e-3f) {
-        float invN = 1.0f / alpaka::math::sqrt(acc, zLocN2);
+      if (xtd::abs(zLocN2 - 1.0f) > 1e-3f) {
+        float invN = 1.0f / xtd::sqrt(zLocN2);
         zLocX *= invN;
         zLocY *= invN;
         zLocZ *= invN;
@@ -74,8 +73,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return 0.0f;
       }
 
-      if (alpaka::math::abs(acc, x0N2 - 1.0f) > 1e-3f) {
-        float invN = 1.0f / alpaka::math::sqrt(acc, x0N2);
+      if (xtd::abs(x0N2 - 1.0f) > 1e-3f) {
+        float invN = 1.0f / xtd::sqrt(x0N2);
         x0X *= invN;
         x0Y *= invN;
         x0Z *= invN;
@@ -93,7 +92,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return 0.0f;
       }
 
-      float invXPerpN = 1.0f / alpaka::math::sqrt(acc, xPerpN2);
+      float invXPerpN = 1.0f / xtd::sqrt(xPerpN2);
       float xLocX = xPerpX * invXPerpN;
       float xLocY = xPerpY * invXPerpN;
       float xLocZ = xPerpZ * invXPerpN;
@@ -105,7 +104,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       float lVz = gVx * zLocX + gVy * zLocY + gVz * zLocZ;
 
       // Protect against near-parallel-to-plane direction (would blow up slope)
-      if (alpaka::math::abs(acc, lVz) < eps) {
+      if (xtd::abs(lVz) < eps) {
         return 0.0f;
       }
 
@@ -120,9 +119,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
     }
 
     // Acceptance of a (lower, upper) cluster pair
-    template <typename TAcc, typename THits>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool acceptVectorHitPair(TAcc const& acc,
-                                                            THits const& hits,
+    template <typename THits>
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool acceptVectorHitPair(THits const& hits,
                                                             uint32_t iLower,
                                                             uint32_t iUpper,
                                                             float topoLowUpNormX,
@@ -140,8 +138,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return false;
       }
 
-      const float pC = computeParallaxCorrection(acc,
-                                                 lowerHit.xGlobal(),
+      const float pC = computeParallaxCorrection(lowerHit.xGlobal(),
                                                  lowerHit.yGlobal(),
                                                  lowerHit.zGlobal(),
                                                  topoLowUpNormX,
@@ -153,7 +150,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                                  separation_cm);
       const float lx_lower = lowerHit.xLocal();
       const float lx_upper = upperHit.xLocal();
-      const float absPC = alpaka::math::abs(acc, pC);
+      const float absPC = xtd::abs(pC);
       float lpos_lower_corr = lx_lower;
       float lpos_upper_corr = lx_upper;
       if (lx_upper > lx_lower) {
@@ -172,7 +169,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         lpos_upper_corr = (lx_upper > 0.f) ? lx_upper - absPC : lx_upper + absPC;
       }
       const float width = lpos_lower_corr - lpos_upper_corr;
-      return alpaka::math::abs(acc, width) < cut;
+      return xtd::abs(width) < cut;
     }
 
     // Work division: Acc2D with Y indexing modules and X indexing warp lanes
@@ -261,8 +258,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           for (uint32_t p = static_cast<uint32_t>(laneId); p < nPairs; p += warpSize) {
             uint32_t iLower = hitStart + p / nUpper;
             uint32_t iUpper = upperStart + p % nUpper;
-            if (acceptVectorHitPair(acc,
-                                    hits,
+            if (acceptVectorHitPair(hits,
                                     iLower,
                                     iUpper,
                                     topoLowUpNormX,
@@ -366,7 +362,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 vectorHits[out].xGlobal() = xg;
                 vectorHits[out].yGlobal() = yg;
                 vectorHits[out].zGlobal() = pHit.zGlobal();
-                vectorHits[out].rGlobal() = alpaka::math::sqrt(acc, xg * xg + yg * yg);
+                vectorHits[out].rGlobal() = xtd::sqrt(xg * xg + yg * yg);
                 vectorHits[out].xerrLocal() = pHit.xerrLocal();
                 vectorHits[out].yerrLocal() = pHit.yerrLocal();
                 vectorHits[out].detectorIndex() = pHit.detectorIndex();
@@ -427,8 +423,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             if (p < nPairs) {
               iLower = hitStart + p / nUpper;
               iUpper = upperStart + p % nUpper;
-              predicate = acceptVectorHitPair(acc,
-                                              hits,
+              predicate = acceptVectorHitPair(hits,
                                               iLower,
                                               iUpper,
                                               topoLowUpNormX,
@@ -471,7 +466,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               float xg = hits[pickedIdx].xGlobal();
               float yg = hits[pickedIdx].yGlobal();
               float zg = hits[pickedIdx].zGlobal();
-              float rg = alpaka::math::sqrt(acc, xg * xg + yg * yg);
+              float rg = xtd::sqrt(xg * xg + yg * yg);
 
               // iPhi - same encoding as pixel hits (16-bit signed, full circle = [-32768, 32767])
               vectorHits[out].iphi() = unsafe_atan2s<7>(yg, xg);
@@ -505,7 +500,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 const float nDotOther =
                     globalLowUpNormX * xOther + globalLowUpNormY * yOther + globalLowUpNormZ * zOther;
                 // the ray crosses the other sensor's plane at t times the position hit
-                const float t = (alpaka::math::abs(acc, nDotPick) > 1e-6f) ? nDotOther / nDotPick : 1.0f;
+                const float t = (xtd::abs(nDotPick) > 1e-6f) ? nDotOther / nDotPick : 1.0f;
                 rayScale = t;
                 bendLocal = rotOther.xx() * (xOther - t * xg) + rotOther.xy() * (yOther - t * yg) +
                             rotOther.xz() * (zOther - t * zg);
@@ -513,12 +508,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
               const float xi = hits[innerIdx].xGlobal(), yi = hits[innerIdx].yGlobal();
               const float xo = hits[outerIdx].xGlobal(), yo = hits[outerIdx].yGlobal();
-              float dr_geometric =
-                  alpaka::math::sqrt(acc, xo * xo + yo * yo) - alpaka::math::sqrt(acc, xi * xi + yi * yi);
+              float dr_geometric = xtd::sqrt(xo * xo + yo * yo) - xtd::sqrt(xi * xi + yi * yi);
               float denominator = cosTilt + sinTilt * zg / rg;
 
               float dr_effective;
-              if (alpaka::math::abs(acc, denominator) > 1e-6f) {
+              if (xtd::abs(denominator) > 1e-6f) {
                 dr_effective = separation_cm / denominator;
               } else {
                 dr_effective = dr_geometric;
@@ -526,7 +520,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
               // A degenerate geometry leaves no bend measurement: tag the entry as a non-vector-hit
               // rather than publishing a zero bend with perfect precision.
-              const bool bendValid = alpaka::math::abs(acc, dr_effective) > 1e-6f;
+              const bool bendValid = xtd::abs(dr_effective) > 1e-6f;
               if (!bendValid) {
                 vectorHits[out].dPhiDr() = 0.0f;
                 vectorHits[out].dPhiDrError() = -1.0f;
@@ -554,21 +548,21 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                   auto const& rotPick = (pickedIdx == innerIdx) ? innerFrame.rotation() : outerFrame.rotation();
                   const float dotX =
                       rotOther.xx() * rotPick.xx() + rotOther.xy() * rotPick.xy() + rotOther.xz() * rotPick.xz();
-                  const float vxPick = alpaka::math::max(acc, hits[pickedIdx].xerrLocal(), 0.0f);
-                  const float vxOther = alpaka::math::max(acc, hits[otherIdx].xerrLocal(), 0.0f);
-                  const float vyPick = alpaka::math::max(acc, hits[pickedIdx].yerrLocal(), 0.0f);
+                  const float vxPick = xtd::fmax(hits[pickedIdx].xerrLocal(), 0.0f);
+                  const float vxOther = xtd::fmax(hits[otherIdx].xerrLocal(), 0.0f);
+                  const float vyPick = xtd::fmax(hits[pickedIdx].yerrLocal(), 0.0f);
                   const float K = qSign * uxProj / dr_effective;
                   const float sig2count = K * K * (vxOther + rayScale * rayScale * dotX * dotX * vxPick);
                   const float phiDotEy = phiHatX * rotPick.yx() + phiHatY * rotPick.yy();
                   const float rDotEy = rHatX * rotPick.yx() + rHatY * rotPick.yy();
-                  const float tanAlpha = (alpaka::math::abs(acc, cosAlpha) > 1e-6f) ? sinAlpha / cosAlpha : 0.0f;
+                  const float tanAlpha = (xtd::abs(cosAlpha) > 1e-6f) ? sinAlpha / cosAlpha : 0.0f;
                   const float dLnUx = -(tanAlpha * phiDotEy + rDotEy) * rgInv;
-                  const float dLnDr = (alpaka::math::abs(acc, denominator) > 1e-6f)
+                  const float dLnDr = (xtd::abs(denominator) > 1e-6f)
                                           ? -sinTilt * (rotPick.yz() * rg - zg * rDotEy) / (denominator * rg * rg)
                                           : 0.0f;
                   const float dLnK = dLnUx - dLnDr;
                   const float sig2pos = bend * bend * dLnK * dLnK * vyPick;
-                  const float errPrec = alpaka::math::sqrt(acc, alpaka::math::max(acc, sig2count + sig2pos, 0.0f));
+                  const float errPrec = xtd::sqrt(xtd::fmax(sig2count + sig2pos, 0.0f));
                   vectorHits[out].dPhiDrError() = errPrec;
                 }
               }

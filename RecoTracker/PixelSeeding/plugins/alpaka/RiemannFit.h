@@ -1,6 +1,7 @@
 #include <cstdint>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackSoA/interface/alpaka/TrackUtilities.h"
 #include "DataFormats/TrackingRecHitSoA/interface/TrackingRecHitsSoA.h"
@@ -82,10 +83,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
 #ifdef RIEMANN_DEBUG
         // any NaN value should cause the track to be rejected at a later stage
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(0)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(1)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(2)));
-        ALPAKA_ASSERT_ACC(not alpaka::math::isnan(acc, fast_fit(3)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(0)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(1)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(2)));
+        ALPAKA_ASSERT_ACC(not xtd::isnan(fast_fit(3)));
 #endif
       }
     }
@@ -170,7 +171,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
         auto const &line_fit = riemannFit::lineFit(acc, hits, hits_ge, circle_fit[local_idx], fast_fit, bField, true);
 
-        riemannFit::fromCircleToPerigee(acc, circle_fit[local_idx]);
+        riemannFit::fromCircleToPerigee(circle_fit[local_idx]);
 
         reco::copyFromCircle(results_view,
                              circle_fit[local_idx].par,
@@ -179,7 +180,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                              line_fit.cov,
                              1.f / float(bField),
                              tkid);
-        results_view[tkid].pt() = bField / std::abs(circle_fit[local_idx].par(2));
+        results_view[tkid].pt() = bField / xtd::abs(circle_fit[local_idx].par(2));
         results_view[tkid].eta() = asinhf(line_fit.par(0));
         results_view[tkid].chi2() = (circle_fit[local_idx].chi2 + line_fit.chi2) / (2 * N - 5);
 

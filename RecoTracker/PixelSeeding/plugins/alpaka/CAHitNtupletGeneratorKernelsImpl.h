@@ -17,6 +17,7 @@
 
 // Alpaka headers
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 // CMSSW headers
 #include "DataFormats/TrackSoA/interface/TrackDefinitions.h"
@@ -325,7 +326,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         if (curvi == kUninitCurv || curvj == kUninitCurv) {
           return false;
         }
-        const float thr = kEarlyDupRelCurv * (std::abs(curvi) + std::abs(curvj));
+        const float thr = kEarlyDupRelCurv * (xtd::abs(curvi) + xtd::abs(curvj));
         return dcurv * dcurv <= thr * thr;
       } else {
         return dcurv * dcurv <= kEarlyDupAbsCurv2;
@@ -483,7 +484,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             if (int(tracksOfCell[i]) > tracks_view.metadata().size())
               printf(">WARNING: %d %d %d %d\n", idx, i, int(tracksOfCell[i]), tracks_view.metadata().size());
             auto nl = tracks_view[tracksOfCell[i]].nLayers();
-            maxNl = std::max(nl, maxNl);
+            maxNl = xtd::max(nl, maxNl);
           }
 
           // if (maxNl<4) continue;
@@ -733,7 +734,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         ALPAKA_ASSERT_ACC(nCells);
         const auto ntNCells = (*nCells);
 
-        auto score = [&](uint32_t it) { return std::abs(reco::tip(tracks_view, it)); };
+        auto score = [&](uint32_t it) { return xtd::abs(reco::tip(tracks_view, it)); };
         auto demote = [&](uint32_t it, Quality q) {
           alpaka::atomicMin(acc, &qualityScratch[it], static_cast<int32_t>(q), alpaka::hierarchy::Blocks{});
         };
@@ -1100,7 +1101,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                     uint32_t maxCandidates) const {
         using Cell = CACell<TrackerTraits>;
         uint32_t const maxTriplets = cn.metadata().size();
-        uint32_t const n = std::min(*nCandidates, maxCandidates);
+        uint32_t const n = xtd::min(*nCandidates, maxCandidates);
         for (uint32_t c : cms::alpakatools::uniform_elements(acc, n)) {
           auto const iCellIndex = candidates[2 * c];
           auto const oCellIndex = candidates[2 * c + 1];
@@ -1805,10 +1806,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                   }
                   float den, w;  // same shared kappa formula as CATrackFeatures::fill
                   caTrackFeatures::vectorHitDenWeight(rg2, d, s, den, w);
-                  const float k = d / std::sqrt(den);  // vector hit curvature
+                  const float k = d / xtd::sqrt(den);  // vector hit curvature
                   const float x = 1.f / rg2;           // the d0 term enters linearly in 1/r^2
                   // hit precision plus multiple scattering, as in the doublet and triplet cuts
-                  const float sMS = caVectorHitMS::kThetaPerCurv * 2.f * std::abs(k) / std::sqrt(rg2);
+                  const float sMS = caVectorHitMS::kThetaPerCurv * 2.f * xtd::abs(k) / xtd::sqrt(rg2);
                   w = 1.f / (1.f / w + sMS * sMS);
                   sumW += w;
                   sumWX += w * x;
@@ -1823,7 +1824,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               float chi2VectorHit = -1.f;
               if (nVectorHitK >= 3 && sumW > 0.f) {
                 const float det = sumW * sumWXX - sumWX * sumWX;
-                if (std::abs(det) > 0.f) {
+                if (xtd::abs(det) > 0.f) {
                   // k = a + b/r^2, a = kappa/2 and b = d0
                   const float a = (sumWXX * sumWK - sumWX * sumWKX) / det;
                   const float b = (sumW * sumWKX - sumWX * sumWK) / det;
@@ -1997,7 +1998,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                     cms::alpakatools::AtomicPairCounter *apc,
                                     uint32_t const *__restrict__ tupleClampInfo) const {
         // clamp the number of tracks to the capacity of the SoA
-        auto ntracks = std::min<int>(apc->get().first, tracks_view.metadata().size() - 1);
+        auto ntracks = xtd::min<int>(apc->get().first, tracks_view.metadata().size() - 1);
         // ... and to the first tuple dropped by a content-buffer overflow: the slots from that tuple on are
         // empty after the repair and must not be published (0xFFFFFFFF = nothing overflowed, no cut).
         if (tupleClampInfo[1] < uint32_t(ntracks)) {
@@ -2012,12 +2013,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         // truncated copy (offset for track 0 is always 0).
         const uint32_t hitRowCap = uint32_t(track_hits_view.metadata().size());
         for (auto idx : cms::alpakatools::uniform_elements(acc, ntracks)) {
-          tracks_view[idx].hitOffsets() = std::min(foundNtuplets->off[idx + 1], hitRowCap);
+          tracks_view[idx].hitOffsets() = xtd::min(foundNtuplets->off[idx + 1], hitRowCap);
           tracks_view[idx].ndof() = 0;  // stamped by the fit for fitted tuples
         }
         // Tail: the slots past the last track carry its CSR end offset, so nHits() reads zero there and a
         // reader that walks the SoA up to the first empty slot stops at the right place.
-        const uint32_t hitEndTail = std::min(foundNtuplets->off[ntracks], hitRowCap);
+        const uint32_t hitEndTail = xtd::min(foundNtuplets->off[ntracks], hitRowCap);
         for (auto idx : cms::alpakatools::uniform_elements(acc, uint32_t(tracks_view.metadata().size()))) {
           if (int(idx) >= ntracks) {
             tracks_view[idx].hitOffsets() = hitEndTail;
@@ -2028,7 +2029,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         // written, so an unclamped loop would read the container beyond its filled region. The clamp
         // never binds while the tuple cap is not reached; it is here so that an overflow degrades
         // rather than corrupts.
-        const uint32_t nHitsInTracks = std::min<uint32_t>(foundNtuplets->size(), track_hits_view.metadata().size());
+        const uint32_t nHitsInTracks = xtd::min<uint32_t>(foundNtuplets->size(), track_hits_view.metadata().size());
         for (auto idx : cms::alpakatools::uniform_elements(acc, nHitsInTracks)) {
           // On content-buffer overflow the content is unwritten (garbage), so the
           // hit index can be out of range.  Skip such entries: the hit was already
@@ -2315,7 +2316,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
         auto &hitToTuple = *phitToTuple;
         auto qual = [&](uint32_t t) { return static_cast<Quality>(qualityScratch[t]); };
-        auto score = [&](uint32_t it) { return std::abs(reco::tip(tracks_view, it)); };
+        auto score = [&](uint32_t it) { return xtd::abs(reco::tip(tracks_view, it)); };
 
         for (auto it : cms::alpakatools::uniform_elements(acc, foundNtuplets->nOnes())) {
           if (foundNtuplets->size(it) == 0)
@@ -2419,7 +2420,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 if (qual(*jp) < longTqual) {
                   continue;
                 }
-                maxNl = std::max(tracks_view[*jp].nLayers(), maxNl);
+                maxNl = xtd::max(tracks_view[*jp].nLayers(), maxNl);
               }
             }
 
@@ -2451,7 +2452,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                       if (qual(*jp) < longTqual) {
                         continue;
                       }
-                      maxNl = std::max(tracks_view[*jp].nLayers(), maxNl);
+                      maxNl = xtd::max(tracks_view[*jp].nLayers(), maxNl);
                     }
                   }
                 }
@@ -2515,7 +2516,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             for (auto jp = hitToTuple.begin(h); jp != hitToTuple.end(h); ++jp) {
               auto const jt = *jp;
               if (qual(jt) >= good) {
-                auto const t = std::abs(reco::tip(tracks_view, jt));
+                auto const t = xtd::abs(reco::tip(tracks_view, jt));
                 if (t < mc || (t == mc && jt < im)) {
                   mc = t;
                   im = jt;
@@ -2568,7 +2569,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             for (auto jp = hitToTuple.begin(h); jp != hitToTuple.end(h); ++jp) {
               auto const jt = *jp;
               if (qual(jt) >= good) {
-                auto const t = std::abs(reco::tip(tracks_view, jt));
+                auto const t = xtd::abs(reco::tip(tracks_view, jt));
                 if (t < mc || (t == mc && jt < im)) {
                   mc = t;
                   im = jt;
@@ -2612,7 +2613,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         constexpr auto loose = Quality::loose;
 
         for (auto i :
-             cms::alpakatools::uniform_elements(acc, firstPrint, std::min(lastPrint, foundNtuplets->nOnes()))) {
+             cms::alpakatools::uniform_elements(acc, firstPrint, xtd::min(lastPrint, foundNtuplets->nOnes()))) {
           auto nh = foundNtuplets->size(i);
           if (nh < 3)
             continue;

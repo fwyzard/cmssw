@@ -9,6 +9,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackSoA/interface/TrackDefinitions.h"
 #include "Geometry/CommonTopologies/interface/SimplePixelTopology.h"
@@ -142,8 +143,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       while (old != alpaka::atomicCas(acc,
                                       &theFishboneId_,
                                       old,
-                                      (invalidHitId == old || std::abs(z - zi) > std::abs(hh[old].zGlobal() - zi) ||
-                                       (std::abs(z - zi) == std::abs(hh[old].zGlobal() - zi) && id < old))
+                                      (invalidHitId == old || xtd::abs(z - zi) > xtd::abs(hh[old].zGlobal() - zi) ||
+                                       (xtd::abs(z - zi) == xtd::abs(hh[old].zGlobal() - zi) && id < old))
                                           ? id
                                           : old,
                                       alpaka::hierarchy::Blocks{})) {
@@ -178,8 +179,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           "quadCut: layer=%d, dCurv=%f, curv0=%f, Co=%f, Ci=%f", ol, maxDCurv, dCurv0, outerCurvature, innerCurvature);
 #endif
       // linear cut
-      return std::abs(outerCurvature - innerCurvature) >
-             maxDCurv * (std::abs(innerCurvature + outerCurvature)) + dCurv0;
+      return xtd::abs(outerCurvature - innerCurvature) >
+             maxDCurv * (xtd::abs(innerCurvature + outerCurvature)) + dCurv0;
     }
 
     // ---- Search of the ntuplets ----

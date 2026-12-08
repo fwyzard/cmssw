@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <type_traits>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackingRecHitSoA/interface/OTRecHitsSoA.h"
 #include "DataFormats/TrackingRecHitSoA/interface/VectorHitsSoA.h"
@@ -141,7 +142,7 @@ namespace caTrackFeatures {
         zg = hh[h].zGlobal();
       }
       if (i == 0) {
-        x0 = xg, y0 = yg, z0 = zg, r0 = std::sqrt(xg * xg + yg * yg);
+        x0 = xg, y0 = yg, z0 = zg, r0 = xtd::sqrt(xg * xg + yg * yg);
       }
       if (i == iMid) {
         xm = xg, ym = yg;
@@ -150,11 +151,11 @@ namespace caTrackFeatures {
       // r-z linearity sums, rGlobal()-based (the OT SoA derives rGlobal from x/y).
       float rg = 0.f;
       if (extras) {
-        rg = otHit ? std::sqrt(xg * xg + yg * yg) : hh[h].rGlobal();
+        rg = otHit ? xtd::sqrt(xg * xg + yg * yg) : hh[h].rGlobal();
         if (r0E < 0.f) {
           r0E = rg;  // first hit's radius
         }
-        rMaxE = std::max(rMaxE, rg);
+        rMaxE = xtd::max(rMaxE, rg);
         Sr += rg;
         Sz += zg;
         Srr += double(rg) * rg;
@@ -176,7 +177,7 @@ namespace caTrackFeatures {
           const float d = vectorHit.dPhiDr();
           float den, w;
           vectorHitDenWeight(xg * xg + yg * yg, d, s, den, w);
-          const float k = d / std::sqrt(den);
+          const float k = d / xtd::sqrt(den);
           sumW += w;
           sumWK += w * k;
           sumWK2 += w * k * k;
@@ -186,18 +187,18 @@ namespace caTrackFeatures {
             float denR, wR;
             vectorHitDenWeight(rg * rg, d, s, denR, wR);
             sumKw += wR;
-            sumKwk += wR * (d / std::sqrt(denR));
+            sumKwk += wR * (d / xtd::sqrt(denR));
           }
         }
       }
     }
 
-    const float kErr = (sumW > 0.f) ? 1.f / std::sqrt(sumW) : -1.f;
+    const float kErr = (sumW > 0.f) ? 1.f / xtd::sqrt(sumW) : -1.f;
     const float chi2VectorHit =
         (nVectorHitK >= 3 && sumW > 0.f) ? (sumWK2 - sumWK * sumWK / sumW) / float(nVectorHitK - 1) : -1.f;
     CircleEq<float> eq(x0, y0, xm, ym, xN, yN);
     const float curv3 = eq.curvature();
-    const float dcaEst = (std::abs(curv3) > 0.f) ? std::abs(eq.dca0()) / std::abs(curv3) : 0.f;
+    const float dcaEst = (xtd::abs(curv3) > 0.f) ? xtd::abs(eq.dca0()) / xtd::abs(curv3) : 0.f;
 
     // caFitChi2: a non-finite, negative or huge raw chi2 is set to the cap, then log1p. The training
     // dataset comes from this same function, so the network is trained on the capped value.
@@ -205,15 +206,15 @@ namespace caTrackFeatures {
     if (edm::isNotFinite(fitChi2Safe) || fitChi2Safe < 0.f || fitChi2Safe > 1.0e4f) {
       fitChi2Safe = 1.0e4f;
     }
-    feat.caFitChi2 = std::log1p(fitChi2Safe);
-    feat.psFrac = float(nPS) / float(std::max(nVectorHits, 1));
+    feat.caFitChi2 = xtd::log1p(fitChi2Safe);
+    feat.psFrac = float(nPS) / float(xtd::max(nVectorHits, 1));
     feat.r0 = r0;
     feat.nPS = float(nPS);
     feat.nHits = float(nh);
-    feat.spanZ = std::abs(zN - z0);
+    feat.spanZ = xtd::abs(zN - z0);
     feat.nVectorHits = float(nVectorHits);
     feat.nLayers = nLayers;
-    feat.logChi2VectorHit = std::log1p(std::max(chi2VectorHit, 0.f));
+    feat.logChi2VectorHit = xtd::log1p(xtd::max(chi2VectorHit, 0.f));
     feat.kErr = kErr;
     feat.dcaEst = dcaEst;
     feat.nBarrel = float(nBarrel);
@@ -224,9 +225,9 @@ namespace caTrackFeatures {
       // The nh hits were all validated above.
       if (nh >= 3) {
         const double D = nh * Srr - Sr * Sr;
-        if (std::abs(D) > 0.0) {
+        if (xtd::abs(D) > 0.0) {
           const double b = (nh * Srz - Sr * Sz) / D, a = (Sz - b * Sr) / nh;
-          rz = float(std::max(0.0, (Szz - a * Sz - b * Srz)) / std::max(1, nh - 2));
+          rz = float(xtd::max(0.0, (Szz - a * Sz - b * Srz)) / xtd::max(1, nh - 2));
         }
       }
       extras->rzChi2 = rz;
