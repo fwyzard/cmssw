@@ -10,6 +10,7 @@
 </library>
 <library file="alpaka/*.cc" name="RecoLocalTrackerSiPixelRecHitsPluginsPortable">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="DataFormats/Portable"/>
   <use name="HeterogeneousCore/AlpakaCore"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
