@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackSoA/interface/TracksSoA.h"
 #include "Geometry/CommonTopologies/interface/SimplePixelTopology.h"
@@ -41,8 +42,8 @@ namespace pixelTrack {
       //   - for quadruplets: |Tip| < 0.5 cm, pT > 0.3 GeV, |Zip| < 12.0 cm
       // (see CAHitNtupletGeneratorGPU.cc)
       auto const &region = (nHits > 3) ? quadruplet : triplet;
-      return (std::abs(reco::tip(tracks, it)) < region.maxTip) and (tracks.pt(it) > region.minPt) and
-             (std::abs(reco::zip(tracks, it)) < region.maxZip);
+      return (xtd::abs(reco::tip(tracks, it)) < region.maxTip) and (tracks.pt(it) > region.minPt) and
+             (xtd::abs(reco::zip(tracks, it)) < region.maxZip);
     }
 
     ALPAKA_FN_ACC ALPAKA_FN_INLINE bool strictCut(const TrackSoAConstView &tracks,
@@ -69,7 +70,7 @@ namespace pixelTrack {
         return float(ex) + frac[f];
       };
 
-      float pt = std::min<float>(tracks.pt(it), chi2MaxPt);
+      float pt = xtd::min<float>(tracks.pt(it), chi2MaxPt);
       float chi2Cut = chi2Scale * (chi2Coeff[0] + roughLog(pt) * chi2Coeff[1]);
       if (tracks.chi2(it) >= chi2Cut) {
 #ifdef NTUPLE_FIT_DEBUG
@@ -98,8 +99,8 @@ namespace pixelTrack {
     float maxNtupletVectorHitChi2 = -1.f;
 
     ALPAKA_FN_ACC ALPAKA_FN_INLINE bool isHP(const TrackSoAConstView &tracks, int nHits, int it) const {
-      return (std::abs(reco::tip(tracks, it)) < maxTip) and (tracks.pt(it) > minPt) and
-             (std::abs(reco::zip(tracks, it)) < maxZip);
+      return (xtd::abs(reco::tip(tracks, it)) < maxTip) and (tracks.pt(it) > minPt) and
+             (xtd::abs(reco::zip(tracks, it)) < maxZip);
     }
     ALPAKA_FN_ACC ALPAKA_FN_INLINE bool strictCut(const TrackSoAConstView &tracks, int nHits, int it) const {
       if (nHits <= 4) {

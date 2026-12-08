@@ -8,6 +8,7 @@
 
 <bin file="alpaka/TrajectoryStateSoA_t.cc alpaka/TrajectoryStateSoA_t.dev.cc" name="TrajectoryStateSoA_t">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
 <flags ALPAKA_BACKENDS="1"/>
 </bin>
@@ -16,6 +17,7 @@
   <flags EDM_PLUGIN="1"/>
   <use name="alpaka"/>
   <use name="DataFormats/SoATemplate"/>
+  <use name="DataFormats/TrackSoA"/>
   <use name="FWCore/Framework"/>
   <use name="FWCore/ParameterSet"/>
   <use name="FWCore/Utilities"/>

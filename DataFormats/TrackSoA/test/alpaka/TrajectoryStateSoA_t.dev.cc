@@ -1,4 +1,5 @@
 #include <Eigen/Dense>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackSoA/interface/TracksSoA.h"
 #include "DataFormats/TrackSoA/interface/alpaka/TrackUtilities.h"
@@ -23,7 +24,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::test {
       for (int i = 0; i < 5; ++i) {
         for (int j = 0; j < i; ++j) {
           // this makes the matrix positive defined
-          double v = 0.3 * std::sqrt(cov(i, i) * cov(j, j));
+          double v = 0.3 * xtd::sqrt(cov(i, i) * cov(j, j));
           cov(i, j) = (i + j) % 2 ? -0.4 * v : 0.1 * v;
           cov(j, i) = cov(i, j);
         }
@@ -48,11 +49,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::test {
           Vector5d deltaV = par1 - par0;
           Matrix5d deltaM = cov1 - cov0;
           for (int j = 0; j < 5; ++j) {
-            ALPAKA_ASSERT(std::abs(deltaV(j)) < 1.e-5);
+            ALPAKA_ASSERT(xtd::abs(deltaV(j)) < 1.e-5);
             for (int k = j; k < 5; ++k) {
               ALPAKA_ASSERT(cov0(k, j) == cov0(j, k));
               ALPAKA_ASSERT(cov1(k, j) == cov1(j, k));
-              ALPAKA_ASSERT(std::abs(deltaM(k, j)) < 1.e-5);
+              ALPAKA_ASSERT(xtd::abs(deltaM(k, j)) < 1.e-5);
             }
           }
         }
