@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <xtd/xtd.h>
 
 // CMSSW imports
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
@@ -112,7 +113,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       };
 
       auto toa_tw_corr = [&](uint32_t toa, float energy, hgcalrechit::Vector3f p) {
-        return toa - ((energy > p[2]) ? (p[0] + p[1] * std::log(energy - p[2])) : 0.f);
+        return toa - ((energy > p[2]) ? (p[0] + p[1] * xtd::log(energy - p[2])) : 0.f);
       };
 
       for (auto idx : uniform_elements(acc, digis.metadata().size())) {

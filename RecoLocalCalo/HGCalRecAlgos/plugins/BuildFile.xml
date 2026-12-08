@@ -15,6 +15,7 @@
 <!-- alpaka-based portable plugins -->
 <library file="alpaka/*.cc" name="RecoLocalCaloHGCalRecAlgosPluginsPortable">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="json"/>
   <use name="DataFormats/HGCalDigi"/>
   <use name="DataFormats/Math"/>
