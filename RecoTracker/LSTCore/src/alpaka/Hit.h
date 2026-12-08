@@ -1,6 +1,8 @@
 #ifndef RecoTracker_LSTCore_src_alpaka_Hit_h
 #define RecoTracker_LSTCore_src_alpaka_Hit_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/alpakastdAlgorithm.h"
 #include "HeterogeneousCore/AlpakaMath/interface/deltaPhi.h"
@@ -11,9 +13,8 @@
 
 namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE float deltaPhiChange(TAcc const& acc, float x1, float y1, float x2, float y2) {
-    return cms::alpakatools::deltaPhi(acc, x1, y1, x2 - x1, y2 - y1);
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE float deltaPhiChange(float x1, float y1, float x2, float y2) {
+    return cms::alpakatools::deltaPhi(x1, y1, x2 - x1, y2 - y1);
   }
 
   ALPAKA_FN_ACC ALPAKA_FN_INLINE unsigned int packedHitIdx(unsigned int ih,
@@ -58,8 +59,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         float ihit_y = hitsBase.ys()[ihit];
         int iDetId = hitsBase.detid()[ihit];
 
-        hitsExtended.rts()[ihit] = alpaka::math::sqrt(acc, ihit_x * ihit_x + ihit_y * ihit_y);
-        hitsExtended.phis()[ihit] = cms::alpakatools::phi(acc, ihit_x, ihit_y);
+        hitsExtended.rts()[ihit] = xtd::sqrt(ihit_x * ihit_x + ihit_y * ihit_y);
+        hitsExtended.phis()[ihit] = cms::alpakatools::phi(ihit_x, ihit_y);
         auto found_pointer =
             alpaka_std::lower_bound(modules.mapdetId().data(), modules.mapdetId().data() + nModules, iDetId);
         ALPAKA_ASSERT_ACC(found_pointer != modules.mapdetId().data() + nModules);

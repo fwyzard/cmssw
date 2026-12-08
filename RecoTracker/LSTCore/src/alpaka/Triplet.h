@@ -2,6 +2,7 @@
 #define RecoTracker_LSTCore_src_alpaka_Triplet_h
 
 #include <limits>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "FWCore/Utilities/interface/isFinite.h"
@@ -52,9 +53,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return -1 * ((int)copysignf(1.0f, cross));
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE T3InnerSegData loadT3InnerSegData(TAcc const& acc,
-                                                                   MiniDoubletsConst mds,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE T3InnerSegData loadT3InnerSegData(MiniDoubletsConst mds,
                                                                    SegmentsConst segments,
                                                                    ModulesConst modules,
                                                                    unsigned int innerSegmentIndex,
@@ -70,19 +69,19 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     d.rt1 = mds.anchorRt()[firstMDIndex];
     d.rt2 = mds.anchorRt()[secondMDIndex];
     d.drt_InSeg = d.rt2 - d.rt1;
-    d.rt_InSeg = alpaka::math::sqrt(acc, (d.x2 - d.x1) * (d.x2 - d.x1) + (d.y2 - d.y1) * (d.y2 - d.y1));
+    d.rt_InSeg = xtd::sqrt((d.x2 - d.x1) * (d.x2 - d.x1) + (d.y2 - d.y1) * (d.y2 - d.y1));
     d.sdIn_alpha = __H2F(segments.dPhiChanges()[innerSegmentIndex]);
-    d.sin_alpha = alpaka::math::sin(acc, d.sdIn_alpha);
-    d.cos_alpha = alpaka::math::cos(acc, d.sdIn_alpha);
+    d.sin_alpha = xtd::sin(d.sdIn_alpha);
+    d.cos_alpha = xtd::cos(d.sdIn_alpha);
     d.innerSubdet = modules.subdets()[innerInnerLowerModuleIndex];
     d.middleSubdet = modules.subdets()[middleLowerModuleIndex];
     d.sdIn_alphaRHmin = __H2F(segments.dPhiChangeMins()[innerSegmentIndex]);
     d.sdIn_alphaRHmax = __H2F(segments.dPhiChangeMaxs()[innerSegmentIndex]);
     if (d.innerSubdet == Endcap and d.middleSubdet == Endcap) {
-      d.sin_alphaRHmin = alpaka::math::sin(acc, d.sdIn_alphaRHmin);
-      d.cos_alphaRHmin = alpaka::math::cos(acc, d.sdIn_alphaRHmin);
-      d.sin_alphaRHmax = alpaka::math::sin(acc, d.sdIn_alphaRHmax);
-      d.cos_alphaRHmax = alpaka::math::cos(acc, d.sdIn_alphaRHmax);
+      d.sin_alphaRHmin = xtd::sin(d.sdIn_alphaRHmin);
+      d.cos_alphaRHmin = xtd::cos(d.sdIn_alphaRHmin);
+      d.sin_alphaRHmax = xtd::sin(d.sdIn_alphaRHmax);
+      d.cos_alphaRHmax = xtd::cos(d.sdIn_alphaRHmax);
     }
     return d;
   }
@@ -117,9 +116,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     triplets.displacedScore()[tripletIndex] = t3Scores[2];
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passRZConstraint(TAcc const& acc,
-                                                       ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passRZConstraint(ModulesConst modules,
                                                        uint16_t innerInnerLowerModuleIndex,
                                                        uint16_t middleLowerModuleIndex,
                                                        uint16_t outerOuterLowerModuleIndex,
@@ -145,7 +142,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const float z3 = hitCoords.z3 / 100;
 
     //use linear approximation for regions 9 and 20-24 because it works better (see https://github.com/SegmentLinking/cmssw/pull/92)
-    float residual = alpaka::math::abs(acc, z2 - ((z3 - z1) / (r3 - r1) * (r2 - r1) + z1));
+    float residual = xtd::abs(z2 - ((z3 - z1) / (r3 - r1) * (r2 - r1) + z1));
 
     //get the x,y position of each MD (convert from cm to m)
     const float x1 = hitCoords.x1 / 100;
@@ -223,22 +220,22 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     //But if the initial T3 curve goes across quarters(i.e. cross axis to separate the quarters), need special redeclaration of px,py signs on these to avoid errors
     if (x3 < x2 && x2 < x1)
-      px = -alpaka::math::abs(acc, px);
+      px = -xtd::abs(px);
     else if (x3 > x2 && x2 > x1)
-      px = alpaka::math::abs(acc, px);
+      px = xtd::abs(px);
     if (y3 < y2 && y2 < y1)
-      py = -alpaka::math::abs(acc, py);
+      py = -xtd::abs(py);
     else if (y3 > y2 && y2 > y1)
-      py = alpaka::math::abs(acc, py);
+      py = xtd::abs(py);
 
     // All 3 hits lie on the fitted circle, so AO = BO = R; eliminates 2 sqrt calls.
     float R = circleRadius / 100;
     float AB2 = (x_other - x_init) * (x_other - x_init) + (y_other - y_init) * (y_other - y_init);
-    float dPhi = alpaka::math::acos(acc, 1 - AB2 / (2 * R * R));
+    float dPhi = xtd::acos(1 - AB2 / (2 * R * R));
     float ds = R * dPhi;
     float pz = dz / ds * pt;
 
-    float p = alpaka::math::sqrt(acc, px * px + py * py + pz * pz);
+    float p = xtd::sqrt(px * px + py * py + pz * pz);
     float a = -2.f * k2Rinv1GeVf * 100 * charge;
     float rou = a / p;
 
@@ -246,7 +243,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float error = 0;
 
     //check the tilted module, side: PosZ, NegZ, Center(for not tilted)
-    float drdz = alpaka::math::abs(acc, modules.drdzs()[outerOuterLowerModuleIndex]);
+    float drdz = xtd::abs(modules.drdzs()[outerOuterLowerModuleIndex]);
     const short side = modules.sides()[outerOuterLowerModuleIndex];
     const short subdets = modules.subdets()[outerOuterLowerModuleIndex];
 
@@ -260,25 +257,24 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float B = 2 * paraA * paraB;
       float C = paraA * paraA - paraC * paraC;
       // Shared discriminant: compute sqrt once instead of twice.
-      float disc = alpaka::math::sqrt(acc, B * B - 4 * A * C);
+      float disc = xtd::sqrt(B * B - 4 * A * C);
       float sol1 = (-B + disc) / (2 * A);
       float sol2 = (-B - disc) / (2 * A);
-      float solz1 = alpaka::math::asin(acc, sol1) / rou * pz / p + z_init;
-      float solz2 = alpaka::math::asin(acc, sol2) / rou * pz / p + z_init;
+      float solz1 = xtd::asin(sol1) / rou * pz / p + z_init;
+      float solz2 = xtd::asin(sol2) / rou * pz / p + z_init;
       float diffz1 = (solz1 - z_target) * 100;
       float diffz2 = (solz2 - z_target) * 100;
-      residual = edm::isNotFinite(diffz1) ? diffz2
-                 : edm::isNotFinite(diffz2)
-                     ? diffz1
-                     : ((alpaka::math::abs(acc, diffz1) < alpaka::math::abs(acc, diffz2)) ? diffz1 : diffz2);
+      residual = edm::isNotFinite(diffz1)   ? diffz2
+                 : edm::isNotFinite(diffz2) ? diffz1
+                                            : ((xtd::abs(diffz1) < xtd::abs(diffz2)) ? diffz1 : diffz2);
     } else {  // for endcap
       float s = (z_target - z_init) * p / pz;
       // Shared sin/cos: compute once instead of twice each.
-      float sinRS = alpaka::math::sin(acc, rou * s);
-      float cosRS = alpaka::math::cos(acc, rou * s);
+      float sinRS = xtd::sin(rou * s);
+      float cosRS = xtd::cos(rou * s);
       float x = x_init + px / a * sinRS - py / a * (1 - cosRS);
       float y = y_init + py / a * sinRS + px / a * (1 - cosRS);
-      residual = (r_target - alpaka::math::sqrt(acc, x * x + y * y)) * 100;
+      residual = (r_target - xtd::sqrt(x * x + y * y)) * 100;
     }
 
     // error, PS layer uncertainty is 0.15cm, 2S uncertainty is 5cm.
@@ -377,16 +373,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   // Returns 0 if the pointing constraint fails, 1 if it passes, 2 if it passes only the widened bound.
-  template <alpaka::concepts::Acc TAcc>
   ALPAKA_FN_ACC ALPAKA_FN_INLINE int passPointingConstraint(
-      TAcc const& acc, T3InnerSegData const& innerSegData, float x3, float y3, short outerSubdet, const float ptCut) {
+      T3InnerSegData const& innerSegData, float x3, float y3, short outerSubdet, const float ptCut) {
     const float dx = x3 - innerSegData.x1;
     const float dy = y3 - innerSegData.y1;
-    const float drt_tl_axis = alpaka::math::sqrt(acc, dx * dx + dy * dy);
+    const float drt_tl_axis = xtd::sqrt(dx * dx + dy * dy);
 
     const float betaInCut =
-        alpaka::math::asin(
-            acc, alpaka::math::min(acc, (-innerSegData.rt_InSeg + drt_tl_axis) * k2Rinv1GeVf / ptCut, kSinAlphaMax)) +
+        xtd::asin(xtd::fmin((-innerSegData.rt_InSeg + drt_tl_axis) * k2Rinv1GeVf / ptCut, kSinAlphaMax)) +
         (0.02f / innerSegData.drt_InSeg);
 
     // Algebraic betaIn check, avoiding per-candidate atan2.
@@ -402,11 +396,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const float crossBetaIn = innerSegData.x1 * y3 - innerSegData.y1 * x3;
     const float dotBetaIn = x3 * innerSegData.x1 + y3 * innerSegData.y1 - innerSegData.rt1 * innerSegData.rt1;
     const float r2 = crossBetaIn * crossBetaIn + dotBetaIn * dotBetaIn;
-    const float sinBetaInCut = alpaka::math::sin(acc, betaInCut);
+    const float sinBetaInCut = xtd::sin(betaInCut);
     const float sinBetaInCutSq = sinBetaInCut * sinBetaInCut;
     // A triplet admitted only by the widened bound is flagged and used only in quintuplets.
     constexpr float kT3PointingWiden = 1.7f;
-    const float sinWideCut = alpaka::math::sin(acc, kT3PointingWiden * betaInCut);
+    const float sinWideCut = xtd::sin(kT3PointingWiden * betaInCut);
     const float sinWideCutSq = sinWideCut * sinWideCut;
 
     float sinBetaInSq;
@@ -435,9 +429,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   // The r-z cut of runTripletConstraintsAndAlgo (loosened by cutScale > 1 for the counting kernel).
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passTripletRZCountCut(TAcc const& acc,
-                                                            ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passTripletRZCountCut(ModulesConst modules,
                                                             MiniDoubletsConst mds,
                                                             SegmentsConst segments,
                                                             uint16_t innerInnerLowerModuleIndex,
@@ -463,10 +455,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     hitCoords.z3 = mds.anchorZ()[thirdMDIndex];
     hitCoords.rt3 = mds.anchorRt()[thirdMDIndex];
     const auto [circleRadius, circleCenterX, circleCenterY] = computeRadiusFromThreeAnchorHits(
-        acc, hitCoords.x1, hitCoords.y1, hitCoords.x2, hitCoords.y2, hitCoords.x3, hitCoords.y3);
+        hitCoords.x1, hitCoords.y1, hitCoords.x2, hitCoords.y2, hitCoords.x3, hitCoords.y3);
     short charge;
-    return passRZConstraint(acc,
-                            modules,
+    return passRZConstraint(modules,
                             innerInnerLowerModuleIndex,
                             middleLowerModuleIndex,
                             outerOuterLowerModuleIndex,
@@ -478,9 +469,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                             cutScale);
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runTripletConstraintsAndAlgo(TAcc const& acc,
-                                                                   MiniDoubletsConst mds,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runTripletConstraintsAndAlgo(MiniDoubletsConst mds,
                                                                    SegmentsConst segments,
                                                                    unsigned int innerSegmentIndex,
                                                                    unsigned int outerSegmentIndex,
@@ -511,7 +500,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     hitCoords.rt3 = mds.anchorRt()[thirdMDIndex];
 
     std::tie(circleRadius, circleCenterX, circleCenterY) = computeRadiusFromThreeAnchorHits(
-        acc, hitCoords.x1, hitCoords.y1, hitCoords.x2, hitCoords.y2, hitCoords.x3, hitCoords.y3);
+        hitCoords.x1, hitCoords.y1, hitCoords.x2, hitCoords.y2, hitCoords.x3, hitCoords.y3);
 
     // The r-z cut (passRZConstraint) is applied before, in step 1 of CreateTriplets.
     charge = tripletCharge(hitCoords);
@@ -519,25 +508,21 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const float sdIn_alpha = __H2F(segments.dPhiChanges()[innerSegmentIndex]);
 
     const float drt_InSeg = hitCoords.rt2 - hitCoords.rt1;
-    const float drt_tl_axis = alpaka::math::sqrt(acc,
-                                                 (hitCoords.x3 - hitCoords.x1) * (hitCoords.x3 - hitCoords.x1) +
-                                                     (hitCoords.y3 - hitCoords.y1) * (hitCoords.y3 - hitCoords.y1));
+    const float drt_tl_axis = xtd::sqrt((hitCoords.x3 - hitCoords.x1) * (hitCoords.x3 - hitCoords.x1) +
+                                        (hitCoords.y3 - hitCoords.y1) * (hitCoords.y3 - hitCoords.y1));
 
     //innerOuterAnchor - innerInnerAnchor
-    const float rt_InSeg = alpaka::math::sqrt(acc,
-                                              (hitCoords.x2 - hitCoords.x1) * (hitCoords.x2 - hitCoords.x1) +
-                                                  (hitCoords.y2 - hitCoords.y1) * (hitCoords.y2 - hitCoords.y1));
+    const float rt_InSeg = xtd::sqrt((hitCoords.x2 - hitCoords.x1) * (hitCoords.x2 - hitCoords.x1) +
+                                     (hitCoords.y2 - hitCoords.y1) * (hitCoords.y2 - hitCoords.y1));
 
     betaIn = sdIn_alpha - cms::alpakatools::reducePhiRange(
-                              acc,
-                              cms::alpakatools::phi(acc, hitCoords.x3 - hitCoords.x1, hitCoords.y3 - hitCoords.y1) -
-                                  mds.anchorPhi()[firstMDIndex]);
+                              cms::alpakatools::phi(hitCoords.x3 - hitCoords.x1, hitCoords.y3 - hitCoords.y1) -
+                              mds.anchorPhi()[firstMDIndex]);
     betaInCut =
-        alpaka::math::asin(acc, alpaka::math::min(acc, (-rt_InSeg + drt_tl_axis) * k2Rinv1GeVf / ptCut, kSinAlphaMax)) +
-        (0.02f / drt_InSeg);
+        xtd::asin(xtd::fmin((-rt_InSeg + drt_tl_axis) * k2Rinv1GeVf / ptCut, kSinAlphaMax)) + (0.02f / drt_InSeg);
 
     bool inference =
-        lst::t3dnn::runInference(acc, mds, firstMDIndex, secondMDIndex, thirdMDIndex, circleRadius, betaIn, t3Scores);
+        lst::t3dnn::runInference(mds, firstMDIndex, secondMDIndex, thirdMDIndex, circleRadius, betaIn, t3Scores);
     if (!inference)  // T3-building cut
       return false;
 
@@ -617,8 +602,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     short charge;
     float t3Scores[dnn::t3dnn::kOutputFeatures] = {0.f};
 
-    bool success = runTripletConstraintsAndAlgo(acc,
-                                                mds,
+    bool success = runTripletConstraintsAndAlgo(mds,
                                                 segments,
                                                 innerSegmentIndex,
                                                 outerSegmentIndex,
@@ -707,7 +691,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         T3InnerSegData innerSegData{};
         if (nOuterSegments > kT3PassMaskBits)
           innerSegData = loadT3InnerSegData(
-              acc, mds, segments, modules, innerSegmentIndex, innerInnerLowerModuleIndex, middleLowerModuleIndex);
+              mds, segments, modules, innerSegmentIndex, innerInnerLowerModuleIndex, middleLowerModuleIndex);
         const T3PassMaskType passBits = t3PassMask[innerSegmentIndex];
         const T3PassMaskType loosePointingBits = t3LoosePointingMask[innerSegmentIndex];
 
@@ -726,13 +710,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             float y3 = mds.anchorY()[thirdMDIndex];
             short outerSubdet = modules.subdets()[outerOuterLowerModuleIndex];
 
-            const int pointing = passPointingConstraint(acc, innerSegData, x3, y3, outerSubdet, ptCut);
+            const int pointing = passPointingConstraint(innerSegData, x3, y3, outerSubdet, ptCut);
             if (not pointing)
               continue;
             loosePointing = (pointing == 2);
             // The r-z cut runs here instead of in step 2, so that step 1 keeps only what the counting kernel counted.
-            if (!passTripletRZCountCut(acc,
-                                       modules,
+            if (!passTripletRZCountCut(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -834,7 +817,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         const unsigned int outerListOffset = offsetSegByMD[middleMDIndex];
 
         T3InnerSegData innerSegData = loadT3InnerSegData(
-            acc, mds, segments, modules, innerSegmentIndex, innerInnerLowerModuleIndex, middleLowerModuleIndex);
+            mds, segments, modules, innerSegmentIndex, innerInnerLowerModuleIndex, middleLowerModuleIndex);
 
         for (unsigned int outerListIndex : cms::alpakatools::uniform_elements_x(acc, nOuterSegments)) {
           const unsigned int outerSegmentIndex = indexSegByMD[outerListOffset + outerListIndex];
@@ -845,14 +828,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
           float y3 = mds.anchorY()[thirdMDIndex];
           short outerSubdet = modules.subdets()[outerOuterLowerModuleIndex];
 
-          const int pointing = passPointingConstraint(acc, innerSegData, x3, y3, outerSubdet, ptCut);
+          const int pointing = passPointingConstraint(innerSegData, x3, y3, outerSubdet, ptCut);
           if (not pointing)
             continue;
 
           // Candidates in the pass mask: the exact step-1 decision, stored; the others: a superset of step 1.
           const bool inPassMask = outerListIndex < kT3PassMaskBits;
-          const bool passRZ = passTripletRZCountCut(acc,
-                                                    modules,
+          const bool passRZ = passTripletRZCountCut(modules,
                                                     mds,
                                                     segments,
                                                     innerInnerLowerModuleIndex,

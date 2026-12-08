@@ -1,6 +1,8 @@
 #ifndef RecoTracker_LSTCore_src_alpaka_PixelQuintuplet_h
 #define RecoTracker_LSTCore_src_alpaka_PixelQuintuplet_h
 
+#include <xtd/xtd.h>
+
 #include "RecoTracker/LSTCore/interface/alpaka/Common.h"
 #include "RecoTracker/LSTCore/interface/HitsSoA.h"
 #include "RecoTracker/LSTCore/interface/ModulesSoA.h"
@@ -240,15 +242,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return true;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computePT5RPhiChiSquared(TAcc const& acc,
-                                                                ModulesConst modules,
-                                                                uint16_t* lowerModuleIndices,
-                                                                float g,
-                                                                float f,
-                                                                float radius,
-                                                                float* xs,
-                                                                float* ys) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computePT5RPhiChiSquared(
+      ModulesConst modules, uint16_t* lowerModuleIndices, float g, float f, float radius, float* xs, float* ys) {
     /*
     Compute circle parameters from 3 pixel hits, and then use them to compute the chi squared for the outer hits
     */
@@ -257,8 +252,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     bool isFlat[5];
     float chiSquared = 0;
 
-    computeSigmasForRegression(acc, modules, lowerModuleIndices, delta1, delta2, slopes, isFlat);
-    chiSquared = computeChiSquared(acc, 5, xs, ys, delta1, delta2, slopes, isFlat, g, f, radius);
+    computeSigmasForRegression(modules, lowerModuleIndices, delta1, delta2, slopes, isFlat);
+    chiSquared = computeChiSquared(5, xs, ys, delta1, delta2, slopes, isFlat, g, f, radius);
 
     return chiSquared;
   }
@@ -363,9 +358,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return true;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computePT5RZChiSquared(TAcc const& acc,
-                                                              ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computePT5RZChiSquared(ModulesConst modules,
                                                               const uint16_t* lowerModuleIndices,
                                                               const float* rtPix,
                                                               const float* xPix,
@@ -402,14 +395,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       // calculation is detailed documented here https://indico.cern.ch/event/1185895/contributions/4982756/attachments/2526561/4345805/helix%20pT3%20summarize.pdf
       float diffr, diffz;
-      float p = alpaka::math::sqrt(acc, Px * Px + Py * Py + Pz * Pz);
+      float p = xtd::sqrt(Px * Px + Py * Py + Pz * Pz);
 
       float rou = a / p;
       if (moduleSubdet == Endcap) {
         float s = (zsi - z1) * p / Pz;
-        float x = x1 + Px / a * alpaka::math::sin(acc, rou * s) - Py / a * (1 - alpaka::math::cos(acc, rou * s));
-        float y = y1 + Py / a * alpaka::math::sin(acc, rou * s) + Px / a * (1 - alpaka::math::cos(acc, rou * s));
-        diffr = alpaka::math::abs(acc, rtsi - alpaka::math::sqrt(acc, x * x + y * y)) * 100;
+        float x = x1 + Px / a * xtd::sin(rou * s) - Py / a * (1 - xtd::cos(rou * s));
+        float y = y1 + Py / a * xtd::sin(rou * s) + Px / a * (1 - xtd::cos(rou * s));
+        diffr = xtd::abs(rtsi - xtd::sqrt(x * x + y * y)) * 100;
         residual = diffr;
       }
 
@@ -420,13 +413,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         float A = paraB * paraB + paraC * paraC;
         float B = 2 * paraA * paraB;
         float C = paraA * paraA - paraC * paraC;
-        float sol1 = (-B + alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float sol2 = (-B - alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float solz1 = alpaka::math::asin(acc, sol1) / rou * Pz / p + z1;
-        float solz2 = alpaka::math::asin(acc, sol2) / rou * Pz / p + z1;
-        float diffz1 = alpaka::math::abs(acc, solz1 - zsi) * 100;
-        float diffz2 = alpaka::math::abs(acc, solz2 - zsi) * 100;
-        diffz = alpaka::math::min(acc, diffz1, diffz2);
+        float sol1 = (-B + xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float sol2 = (-B - xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float solz1 = xtd::asin(sol1) / rou * Pz / p + z1;
+        float solz2 = xtd::asin(sol2) / rou * Pz / p + z1;
+        float diffz1 = xtd::abs(solz1 - zsi) * 100;
+        float diffz2 = xtd::abs(solz2 - zsi) * 100;
+        diffz = xtd::fmin(diffz1, diffz2);
         residual = diffz;
       }
 
@@ -446,13 +439,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       RMSE += (residual * residual) / error2;
     }
 
-    RMSE = alpaka::math::sqrt(acc, 0.2f * RMSE);  // Divided by the degree of freedom 5.
+    RMSE = xtd::sqrt(0.2f * RMSE);  // Divided by the degree of freedom 5.
     return RMSE;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runPixelQuintupletDefaultAlgo(TAcc const& acc,
-                                                                    ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runPixelQuintupletDefaultAlgo(ModulesConst modules,
                                                                     ObjectRangesConst ranges,
                                                                     MiniDoubletsConst mds,
                                                                     SegmentsConst segments,
@@ -480,8 +471,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     PixelSeedData pixelData =
         loadPixelSeedData(pixelSeeds, pixelSegments, mds, segments, pixelSegmentIndex, pixelSegmentArrayIndex);
 
-    if (not runPixelTripletDefaultAlgo<dnn::pt3dnn::pT5WP>(acc,
-                                                           modules,
+    if (not runPixelTripletDefaultAlgo<dnn::pt3dnn::pT5WP>(modules,
                                                            mds,
                                                            segments,
                                                            pixelData,
@@ -539,8 +529,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     //get the appropriate centers
     pixelRadius = pixelData.circleRadius;
 
-    rzChiSquared = computePT5RZChiSquared(acc,
-                                          modules,
+    rzChiSquared = computePT5RZChiSquared(modules,
                                           lowerModuleIndices,
                                           rtPix,
                                           xPix,
@@ -585,7 +574,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float T5CenterY = quintuplets.regressionCenterY()[quintupletIndex];
     quintupletRadius = quintuplets.regressionRadius()[quintupletIndex];
 
-    rPhiChiSquared = computePT5RPhiChiSquared(acc, modules, lowerModuleIndices, centerX, centerY, pixelRadius, xs, ys);
+    rPhiChiSquared = computePT5RPhiChiSquared(modules, lowerModuleIndices, centerX, centerY, pixelRadius, xs, ys);
 
     if (pixelRadius < kpT5HighPtRadius) {
       if (not passPT5RPhiChiSquaredCuts(modules,
@@ -664,8 +653,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
             float rzChiSquared, rPhiChiSquared, rPhiChiSquaredInwards, pixelRadius, quintupletRadius, centerX, centerY;
 
-            bool success = runPixelQuintupletDefaultAlgo(acc,
-                                                         modules,
+            bool success = runPixelQuintupletDefaultAlgo(modules,
                                                          ranges,
                                                          mds,
                                                          segments,

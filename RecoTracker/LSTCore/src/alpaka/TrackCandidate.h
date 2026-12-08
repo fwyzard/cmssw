@@ -2,6 +2,7 @@
 #define RecoTracker_LSTCore_src_alpaka_TrackCandidate_h
 
 #include <bit>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "FWCore/Utilities/interface/CMSUnrollLoop.h"
@@ -196,8 +197,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
           unsigned int pLS_jx = pixelQuintuplets.pixelSegmentIndices()[pixelQuintupletIndex];
           float eta2 = pixelSeeds.eta()[pLS_jx - prefix];
           float phi2 = pixelSeeds.phi()[pLS_jx - prefix];
-          float dEta = alpaka::math::abs(acc, (eta1 - eta2));
-          float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+          float dEta = xtd::abs((eta1 - eta2));
+          float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
           float dR2 = dEta * dEta + dPhi * dPhi;
           if (dR2 < 1e-5f)
@@ -245,8 +246,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             const unsigned int ptidx = isPT5 ? jx : (jx - nPT5);
             const float eta2 = __H2F(isPT5 ? pixelQuintuplets.eta()[ptidx] : pixelTriplets.eta()[ptidx]);
             const float phi2 = __H2F(isPT5 ? pixelQuintuplets.phi()[ptidx] : pixelTriplets.phi()[ptidx]);
-            if (alpaka::math::abs(acc, eta1 - eta2) >= 0.15f ||
-                alpaka::math::abs(acc, cms::alpakatools::deltaPhi(acc, phi1, phi2)) >= 0.15f)
+            if (xtd::abs(eta1 - eta2) >= 0.15f || xtd::abs(cms::alpakatools::deltaPhi(phi1, phi2)) >= 0.15f)
               continue;
             // Only a promoted (!isDup) pixel object may delete.
             if (isPT5 ? pixelQuintuplets.isDup()[ptidx] : pixelTriplets.isDup()[ptidx])
@@ -311,7 +311,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         }
 
         // Get pLS embedding eta bin and cut value for that bin.
-        float absEta1 = alpaka::math::abs(acc, eta1);
+        float absEta1 = xtd::abs(eta1);
         uint8_t bin_idx = (absEta1 > 2.5f) ? (dnn::kEtaBins - 1) : static_cast<uint8_t>(absEta1 / dnn::kEtaSize);
         const float threshold = dnn::plsembdnn::kWP[bin_idx];
 
@@ -323,8 +323,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             unsigned int quintupletIndex = innerTrackletIdx;  // T5 index
             float eta2 = __H2F(quintuplets.eta()[quintupletIndex]);
             float phi2 = __H2F(quintuplets.phi()[quintupletIndex]);
-            float dEta = alpaka::math::abs(acc, eta1 - eta2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+            float dEta = xtd::abs(eta1 - eta2);
+            float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
             float dR2 = dEta * dEta + dPhi * dPhi;
             // Cut on pLS-T5 embed distance.
             if (dR2 < 0.02f) {
@@ -347,8 +347,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
             float eta2 = __H2F(pixelTriplets.eta_pix()[pT3Index]);
             float phi2 = __H2F(pixelTriplets.phi_pix()[pT3Index]);
-            float dEta = alpaka::math::abs(acc, eta1 - eta2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+            float dEta = xtd::abs(eta1 - eta2);
+            float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
             float dR2 = dEta * dEta + dPhi * dPhi;
             if (dR2 < 0.000001f) {
@@ -362,8 +362,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
             float eta2 = pixelSeeds.eta()[pLSIndex - prefix];
             float phi2 = pixelSeeds.phi()[pLSIndex - prefix];
-            float dEta = alpaka::math::abs(acc, eta1 - eta2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+            float dEta = xtd::abs(eta1 - eta2);
+            float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
             float dR2 = dEta * dEta + dPhi * dPhi;
             if (dR2 < 0.000001f) {

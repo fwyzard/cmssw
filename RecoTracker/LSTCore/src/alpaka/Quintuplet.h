@@ -1,6 +1,8 @@
 #ifndef RecoTracker_LSTCore_src_alpaka_Quintuplet_h
 #define RecoTracker_LSTCore_src_alpaka_Quintuplet_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/prefixScan.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/warpsize.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
@@ -137,9 +139,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   //bounds can be found at http://uaf-10.t2.ucsd.edu/~bsathian/SDL/T5_RZFix/t5_rz_thresholds.txt
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passT5RZConstraint(TAcc const& acc,
-                                                         ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passT5RZConstraint(ModulesConst modules,
                                                          MiniDoubletsConst mds,
                                                          unsigned int firstMDIndex,
                                                          unsigned int secondMDIndex,
@@ -244,10 +244,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         charge = 1;
     }
 
-    float pseudo_phi = alpaka::math::atan(
-        acc, (y_init - y_center) / (x_init - x_center));  //actually represent pi/2-phi, wrt helix axis z
-    float Pt = inner_pt, Px = Pt * alpaka::math::abs(acc, alpaka::math::sin(acc, pseudo_phi)),
-          Py = Pt * alpaka::math::abs(acc, cos(pseudo_phi));
+    float pseudo_phi =
+        xtd::atan((y_init - y_center) / (x_init - x_center));  //actually represent pi/2-phi, wrt helix axis z
+    float Pt = inner_pt, Px = Pt * xtd::abs(xtd::sin(pseudo_phi)), Py = Pt * xtd::abs(cos(pseudo_phi));
 
     // Above line only gives you the correct value of Px and Py, but signs of Px and Py calculated below.
     // We look at if the circle is clockwise or anti-clock wise, to make it simpler, we separate the x-y plane into 4 quarters.
@@ -283,35 +282,34 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     // But if the initial T5 curve goes across quarters(i.e. cross axis to separate the quarters), need special redeclaration of Px,Py signs on these to avoid errors
     if (moduleType3 == 0) {  // 0 is ps
       if (x4 < x3 && x3 < x2)
-        Px = -alpaka::math::abs(acc, Px);
+        Px = -xtd::abs(Px);
       else if (x4 > x3 && x3 > x2)
-        Px = alpaka::math::abs(acc, Px);
+        Px = xtd::abs(Px);
       if (y4 < y3 && y3 < y2)
-        Py = -alpaka::math::abs(acc, Py);
+        Py = -xtd::abs(Py);
       else if (y4 > y3 && y3 > y2)
-        Py = alpaka::math::abs(acc, Py);
+        Py = xtd::abs(Py);
     } else if (moduleType3 == 1)  // 1 is 2s
     {
       if (x3 < x2 && x2 < x1)
-        Px = -alpaka::math::abs(acc, Px);
+        Px = -xtd::abs(Px);
       else if (x3 > x2 && x2 > x1)
-        Px = alpaka::math::abs(acc, Px);
+        Px = xtd::abs(Px);
       if (y3 < y2 && y2 < y1)
-        Py = -alpaka::math::abs(acc, Py);
+        Py = -xtd::abs(Py);
       else if (y3 > y2 && y2 > y1)
-        Py = alpaka::math::abs(acc, Py);
+        Py = xtd::abs(Py);
     }
 
     //to get Pz, we use pt/pz=ds/dz, ds is the arclength between MD1 and MD3.
-    float AO = alpaka::math::sqrt(acc, (x1 - x_center) * (x1 - x_center) + (y1 - y_center) * (y1 - y_center));
-    float BO =
-        alpaka::math::sqrt(acc, (x_init - x_center) * (x_init - x_center) + (y_init - y_center) * (y_init - y_center));
+    float AO = xtd::sqrt((x1 - x_center) * (x1 - x_center) + (y1 - y_center) * (y1 - y_center));
+    float BO = xtd::sqrt((x_init - x_center) * (x_init - x_center) + (y_init - y_center) * (y_init - y_center));
     float AB2 = (x1 - x_init) * (x1 - x_init) + (y1 - y_init) * (y1 - y_init);
-    float dPhi = alpaka::math::acos(acc, (AO * AO + BO * BO - AB2) / (2 * AO * BO));
+    float dPhi = xtd::acos((AO * AO + BO * BO - AB2) / (2 * AO * BO));
     float ds = innerRadius / 100 * dPhi;
 
     float Pz = (z_init - z1) / ds * Pt;
-    float p = alpaka::math::sqrt(acc, Px * Px + Py * Py + Pz * Pz);
+    float p = xtd::sqrt(Px * Px + Py * Py + Pz * Pz);
 
     float a = -2.f * k2Rinv1GeVf * 100 * charge;  // multiply by 100 to make the correct length units
 
@@ -355,9 +353,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float rou = a / p;
       // for endcap
       float s = (zsi - z_init) * p / Pz;
-      float x = x_init + Px / a * alpaka::math::sin(acc, rou * s) - Py / a * (1 - alpaka::math::cos(acc, rou * s));
-      float y = y_init + Py / a * alpaka::math::sin(acc, rou * s) + Px / a * (1 - alpaka::math::cos(acc, rou * s));
-      diffr = (rtsi - alpaka::math::sqrt(acc, x * x + y * y)) * 100;
+      float x = x_init + Px / a * xtd::sin(rou * s) - Py / a * (1 - xtd::cos(rou * s));
+      float y = y_init + Py / a * xtd::sin(rou * s) + Px / a * (1 - xtd::cos(rou * s));
+      diffr = (rtsi - xtd::sqrt(x * x + y * y)) * 100;
 
       // for barrel
       if (layeri <= 6) {
@@ -368,10 +366,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         float A = paraB * paraB + paraC * paraC;
         float B = 2 * paraA * paraB;
         float C = paraA * paraA - paraC * paraC;
-        float sol1 = (-B + alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float sol2 = (-B - alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float solz1 = alpaka::math::asin(acc, sol1) / rou * Pz / p + z_init;
-        float solz2 = alpaka::math::asin(acc, sol2) / rou * Pz / p + z_init;
+        float sol1 = (-B + xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float sol2 = (-B - xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float solz1 = xtd::asin(sol1) / rou * Pz / p + z_init;
+        float solz2 = xtd::asin(sol2) / rou * Pz / p + z_init;
         float diffz1 = (solz1 - zsi) * 100;
         float diffz2 = (solz2 - zsi) * 100;
         if (edm::isNotFinite(diffz1))
@@ -379,7 +377,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         else if (edm::isNotFinite(diffz2))
           diffz = diffz1;
         else {
-          diffz = (alpaka::math::abs(acc, diffz1) < alpaka::math::abs(acc, diffz2)) ? diffz1 : diffz2;
+          diffz = (xtd::abs(diffz1) < xtd::abs(diffz2)) ? diffz1 : diffz2;
         }
       }
       residual = (layeri > 6) ? diffr : diffz;
@@ -396,12 +394,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float drdz;
       short side, subdets;
       if (i == 2) {
-        drdz = alpaka::math::abs(acc, modules.drdzs()[lowerModuleIndex2]);
+        drdz = xtd::abs(modules.drdzs()[lowerModuleIndex2]);
         side = modules.sides()[lowerModuleIndex2];
         subdets = modules.subdets()[lowerModuleIndex2];
       }
       if (i == 3) {
-        drdz = alpaka::math::abs(acc, modules.drdzs()[lowerModuleIndex3]);
+        drdz = xtd::abs(modules.drdzs()[lowerModuleIndex3]);
         side = modules.sides()[lowerModuleIndex3];
         subdets = modules.subdets()[lowerModuleIndex3];
       }
@@ -541,9 +539,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return (innerOuterOuterMiniDoubletIndex == outerInnerInnerMiniDoubletIndex);
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeSigmasForRegression(TAcc const& acc,
-                                                                 ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeSigmasForRegression(ModulesConst modules,
                                                                  const uint16_t* lowerModuleIndices,
                                                                  float* delta1,
                                                                  float* delta2,
@@ -591,9 +587,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         isFlat[i] = false;
 
         if (anchorHits) {
-          delta2[i] = (inv2 * drdz / alpaka::math::sqrt(acc, 1 + drdz * drdz));
+          delta2[i] = (inv2 * drdz / xtd::sqrt(1 + drdz * drdz));
         } else {
-          delta2[i] = (inv3 * drdz / alpaka::math::sqrt(acc, 1 + drdz * drdz));
+          delta2[i] = (inv3 * drdz / xtd::sqrt(1 + drdz * drdz));
         }
       }
       //category 4 - endcap PS
@@ -628,9 +624,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     }
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeRadiusUsingRegression(TAcc const& acc,
-                                                                    unsigned int nPoints,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeRadiusUsingRegression(unsigned int nPoints,
                                                                     float* xs,
                                                                     float* ys,
                                                                     float* delta1,
@@ -661,8 +655,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       // Computing sigmas is a very tricky affair
       // if the module is tilted or endcap, we need to use the slopes properly!
 
-      absArctanSlope =
-          (edm::isFinite(slopes[i]) ? alpaka::math::abs(acc, alpaka::math::atan(acc, slopes[i])) : kPi / 2.f);
+      absArctanSlope = (edm::isFinite(slopes[i]) ? xtd::abs(xtd::atan(slopes[i])) : kPi / 2.f);
 
       if (xs[i] > 0 and ys[i] > 0) {
         angleM = kPi / 2.f - absArctanSlope;
@@ -677,8 +670,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       }
 
       if (not isFlat[i]) {
-        xPrime = xs[i] * alpaka::math::cos(acc, angleM) + ys[i] * alpaka::math::sin(acc, angleM);
-        yPrime = ys[i] * alpaka::math::cos(acc, angleM) - xs[i] * alpaka::math::sin(acc, angleM);
+        xPrime = xs[i] * xtd::cos(angleM) + ys[i] * xtd::sin(angleM);
+        yPrime = ys[i] * xtd::cos(angleM) - xs[i] * xtd::sin(angleM);
       } else {
         xPrime = xs[i];
         yPrime = ys[i];
@@ -716,7 +709,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       return -1;
     }
 
-    radius = alpaka::math::sqrt(acc, g * g + f * f - c);
+    radius = xtd::sqrt(g * g + f * f - c);
     // compute chi squared
     chiSquared = 0.f;
     for (size_t i = 0; i < nPoints; i++) {
@@ -726,9 +719,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return radius;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeChiSquared(TAcc const& acc,
-                                                         unsigned int nPoints,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeChiSquared(unsigned int nPoints,
                                                          float* xs,
                                                          float* ys,
                                                          float* delta1,
@@ -744,8 +735,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float chiSquared = 0.f;
     float absArctanSlope, angleM, xPrime, yPrime, sigma2;
     for (size_t i = 0; i < nPoints; i++) {
-      absArctanSlope =
-          (edm::isFinite(slopes[i]) ? alpaka::math::abs(acc, alpaka::math::atan(acc, slopes[i])) : kPi / 2.f);
+      absArctanSlope = (edm::isFinite(slopes[i]) ? xtd::abs(xtd::atan(slopes[i])) : kPi / 2.f);
       if (xs[i] > 0 and ys[i] > 0) {
         angleM = kPi / 2.f - absArctanSlope;
       } else if (xs[i] < 0 and ys[i] > 0) {
@@ -759,8 +749,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       }
 
       if (not isFlat[i]) {
-        xPrime = xs[i] * alpaka::math::cos(acc, angleM) + ys[i] * alpaka::math::sin(acc, angleM);
-        yPrime = ys[i] * alpaka::math::cos(acc, angleM) - xs[i] * alpaka::math::sin(acc, angleM);
+        xPrime = xs[i] * xtd::cos(angleM) + ys[i] * xtd::sin(angleM);
+        yPrime = ys[i] * xtd::cos(angleM) - xs[i] * xtd::sin(angleM);
       } else {
         xPrime = xs[i];
         yPrime = ys[i];
@@ -772,9 +762,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return chiSquared;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void runDeltaBetaIterations(TAcc const& acc,
-                                                             float& betaIn,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void runDeltaBetaIterations(float& betaIn,
                                                              float& betaOut,
                                                              float& pt_beta,
                                                              float sdIn_dr,
@@ -783,97 +771,62 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                                              float lIn,
                                                              bool useBetaInSign = false) {
     if (lIn == 0) {
-      betaOut += alpaka::math::copysign(
-          acc,
-          alpaka::math::asin(
-              acc, alpaka::math::min(acc, sdOut_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_beta), kSinAlphaMax)),
-          useBetaInSign ? betaIn : betaOut);
+      betaOut += xtd::copysign(xtd::asin(xtd::fmin(sdOut_dr * k2Rinv1GeVf / xtd::abs(pt_beta), kSinAlphaMax)),
+                               useBetaInSign ? betaIn : betaOut);
       return;
     }
 
     if (betaIn * betaOut > 0.f and
-        (alpaka::math::abs(acc, pt_beta) < 4.f * kPt_betaMax or
-         (lIn >= 11 and alpaka::math::abs(acc, pt_beta) <
-                            8.f * kPt_betaMax)))  //and the pt_beta is well-defined; less strict for endcap-endcap
+        (xtd::abs(pt_beta) < 4.f * kPt_betaMax or
+         (lIn >= 11 and
+          xtd::abs(pt_beta) < 8.f * kPt_betaMax)))  //and the pt_beta is well-defined; less strict for endcap-endcap
     {
       const float betaInUpd =
-          betaIn +
-          alpaka::math::copysign(
-              acc,
-              alpaka::math::asin(
-                  acc, alpaka::math::min(acc, sdIn_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_beta), kSinAlphaMax)),
-              betaIn);  //FIXME: need a faster version
+          betaIn + xtd::copysign(xtd::asin(xtd::fmin(sdIn_dr * k2Rinv1GeVf / xtd::abs(pt_beta), kSinAlphaMax)),
+                                 betaIn);  //FIXME: need a faster version
       const float betaOutUpd =
-          betaOut +
-          alpaka::math::copysign(
-              acc,
-              alpaka::math::asin(
-                  acc, alpaka::math::min(acc, sdOut_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_beta), kSinAlphaMax)),
-              betaOut);  //FIXME: need a faster version
+          betaOut + xtd::copysign(xtd::asin(xtd::fmin(sdOut_dr * k2Rinv1GeVf / xtd::abs(pt_beta), kSinAlphaMax)),
+                                  betaOut);  //FIXME: need a faster version
       float betaAv = 0.5f * (betaInUpd + betaOutUpd);
 
       //1st update
-      const float pt_beta_inv =
-          1.f / alpaka::math::abs(acc, dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv));  //get a better pt estimate
+      const float pt_beta_inv = 1.f / xtd::abs(dr * k2Rinv1GeVf / xtd::sin(betaAv));  //get a better pt estimate
 
-      betaIn += alpaka::math::copysign(
-          acc,
-          alpaka::math::asin(acc, alpaka::math::min(acc, sdIn_dr * k2Rinv1GeVf * pt_beta_inv, kSinAlphaMax)),
-          betaIn);  //FIXME: need a faster version
-      betaOut += alpaka::math::copysign(
-          acc,
-          alpaka::math::asin(acc, alpaka::math::min(acc, sdOut_dr * k2Rinv1GeVf * pt_beta_inv, kSinAlphaMax)),
-          betaOut);  //FIXME: need a faster version
+      betaIn += xtd::copysign(xtd::asin(xtd::fmin(sdIn_dr * k2Rinv1GeVf * pt_beta_inv, kSinAlphaMax)),
+                              betaIn);  //FIXME: need a faster version
+      betaOut += xtd::copysign(xtd::asin(xtd::fmin(sdOut_dr * k2Rinv1GeVf * pt_beta_inv, kSinAlphaMax)),
+                               betaOut);  //FIXME: need a faster version
       //update the av and pt
       betaAv = 0.5f * (betaIn + betaOut);
       //2nd update
-      pt_beta = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);  //get a better pt estimate
-    } else if (lIn < 11 && alpaka::math::abs(acc, betaOut) < 0.2f * alpaka::math::abs(acc, betaIn) &&
-               alpaka::math::abs(acc, pt_beta) < 12.f * kPt_betaMax)  //use betaIn sign as ref
+      pt_beta = dr * k2Rinv1GeVf / xtd::sin(betaAv);  //get a better pt estimate
+    } else if (lIn < 11 && xtd::abs(betaOut) < 0.2f * xtd::abs(betaIn) &&
+               xtd::abs(pt_beta) < 12.f * kPt_betaMax)  //use betaIn sign as ref
     {
-      const float pt_betaIn = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaIn);
+      const float pt_betaIn = dr * k2Rinv1GeVf / xtd::sin(betaIn);
 
       const float betaInUpd =
-          betaIn +
-          alpaka::math::copysign(
-              acc,
-              alpaka::math::asin(
-                  acc, alpaka::math::min(acc, sdIn_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_betaIn), kSinAlphaMax)),
-              betaIn);  //FIXME: need a faster version
+          betaIn + xtd::copysign(xtd::asin(xtd::fmin(sdIn_dr * k2Rinv1GeVf / xtd::abs(pt_betaIn), kSinAlphaMax)),
+                                 betaIn);  //FIXME: need a faster version
       const float betaOutUpd =
-          betaOut +
-          alpaka::math::copysign(
-              acc,
-              alpaka::math::asin(
-                  acc,
-                  alpaka::math::min(acc, sdOut_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_betaIn), kSinAlphaMax)),
-              betaIn);  //FIXME: need a faster version
-      float betaAv = (alpaka::math::abs(acc, betaOut) > 0.2f * alpaka::math::abs(acc, betaIn))
-                         ? (0.5f * (betaInUpd + betaOutUpd))
-                         : betaInUpd;
+          betaOut + xtd::copysign(xtd::asin(xtd::fmin(sdOut_dr * k2Rinv1GeVf / xtd::abs(pt_betaIn), kSinAlphaMax)),
+                                  betaIn);  //FIXME: need a faster version
+      float betaAv = (xtd::abs(betaOut) > 0.2f * xtd::abs(betaIn)) ? (0.5f * (betaInUpd + betaOutUpd)) : betaInUpd;
 
       //1st update
-      pt_beta = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);  //get a better pt estimate
-      betaIn += alpaka::math::copysign(
-          acc,
-          alpaka::math::asin(
-              acc, alpaka::math::min(acc, sdIn_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_beta), kSinAlphaMax)),
-          betaIn);  //FIXME: need a faster version
-      betaOut += alpaka::math::copysign(
-          acc,
-          alpaka::math::asin(
-              acc, alpaka::math::min(acc, sdOut_dr * k2Rinv1GeVf / alpaka::math::abs(acc, pt_beta), kSinAlphaMax)),
-          betaIn);  //FIXME: need a faster version
+      pt_beta = dr * k2Rinv1GeVf / xtd::sin(betaAv);  //get a better pt estimate
+      betaIn += xtd::copysign(xtd::asin(xtd::fmin(sdIn_dr * k2Rinv1GeVf / xtd::abs(pt_beta), kSinAlphaMax)),
+                              betaIn);  //FIXME: need a faster version
+      betaOut += xtd::copysign(xtd::asin(xtd::fmin(sdOut_dr * k2Rinv1GeVf / xtd::abs(pt_beta), kSinAlphaMax)),
+                               betaIn);  //FIXME: need a faster version
       //update the av and pt
       betaAv = 0.5f * (betaIn + betaOut);
       //2nd update
-      pt_beta = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);  //get a better pt estimate
+      pt_beta = dr * k2Rinv1GeVf / xtd::sin(betaAv);  //get a better pt estimate
     }
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutBBBB(TAcc const& acc,
-                                                                ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutBBBB(ModulesConst modules,
                                                                 MiniDoubletsConst mds,
                                                                 SegmentsConst segments,
                                                                 uint16_t innerInnerLowerModuleIndex,
@@ -895,7 +848,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float z_InLo = mds.anchorZ()[firstMDIndex];
     float z_OutLo = mds.anchorZ()[thirdMDIndex];
 
-    float r3_InLo = alpaka::math::sqrt(acc, z_InLo * z_InLo + rt_InLo * rt_InLo);
+    float r3_InLo = xtd::sqrt(z_InLo * z_InLo + rt_InLo * rt_InLo);
     float drt_InSeg = rt_InOut - rt_InLo;
 
     float thetaMuls2 = (kMulsInGeV * kMulsInGeV) * (0.1f + 0.2f * (rt_OutLo - rt_InLo) / 50.f) * (r3_InLo / rt_InLo);
@@ -905,7 +858,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float diffX = mds.anchorX()[thirdMDIndex] - mds.anchorX()[firstMDIndex];
     float diffY = mds.anchorY()[thirdMDIndex] - mds.anchorY()[firstMDIndex];
 
-    float dPhi = cms::alpakatools::deltaPhi(acc, midPointX, midPointY, diffX, diffY);
+    float dPhi = cms::alpakatools::deltaPhi(midPointX, midPointY, diffX, diffY);
 
     // First obtaining the raw betaIn and betaOut values without any correction and just purely based on the mini-doublet hit positions
     float alpha_InLo = __H2F(segments.dPhiChanges()[innerSegmentIndex]);
@@ -917,11 +870,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float alpha_OutUp, alpha_OutUp_highEdge, alpha_OutUp_lowEdge;
 
     alpha_OutUp = cms::alpakatools::reducePhiRange(
-        acc,
-        cms::alpakatools::phi(acc,
-                              mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex],
+        cms::alpakatools::phi(mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex],
                               mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) -
-            mds.anchorPhi()[fourthMDIndex]);
+        mds.anchorPhi()[fourthMDIndex]);
 
     alpha_OutUp_highEdge = alpha_OutUp;
     alpha_OutUp_lowEdge = alpha_OutUp;
@@ -933,15 +884,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float tl_axis_lowEdge_x = tl_axis_x;
     float tl_axis_lowEdge_y = tl_axis_y;
 
-    float betaIn =
-        alpha_InLo - cms::alpakatools::reducePhiRange(
-                         acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[firstMDIndex]);
+    float betaIn = alpha_InLo - cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                 mds.anchorPhi()[firstMDIndex]);
 
     float betaInRHmin = betaIn;
     float betaInRHmax = betaIn;
-    float betaOut =
-        -alpha_OutUp + cms::alpakatools::reducePhiRange(
-                           acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[fourthMDIndex]);
+    float betaOut = -alpha_OutUp + cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                    mds.anchorPhi()[fourthMDIndex]);
 
     float betaOutRHmin = betaOut;
     float betaOutRHmax = betaOut;
@@ -953,18 +902,16 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       highEdgeY_OutUp = mds.anchorY()[fourthMDIndex] + modules.edgeDy()[outerOuterLowerModuleIndex];
       lowEdgeX_OutUp = mds.anchorX()[fourthMDIndex] - modules.edgeDx()[outerOuterLowerModuleIndex];
       lowEdgeY_OutUp = mds.anchorY()[fourthMDIndex] - modules.edgeDy()[outerOuterLowerModuleIndex];
-      const float highEdgePhi_OutUp = alpaka::math::atan2(acc, highEdgeY_OutUp, highEdgeX_OutUp);
-      const float lowEdgePhi_OutUp = alpaka::math::atan2(acc, lowEdgeY_OutUp, lowEdgeX_OutUp);
-      alpha_OutUp_highEdge = cms::alpakatools::reducePhiRange(
-          acc,
-          cms::alpakatools::phi(
-              acc, highEdgeX_OutUp - mds.anchorX()[thirdMDIndex], highEdgeY_OutUp - mds.anchorY()[thirdMDIndex]) -
-              highEdgePhi_OutUp);
-      alpha_OutUp_lowEdge = cms::alpakatools::reducePhiRange(
-          acc,
-          cms::alpakatools::phi(
-              acc, lowEdgeX_OutUp - mds.anchorX()[thirdMDIndex], lowEdgeY_OutUp - mds.anchorY()[thirdMDIndex]) -
-              lowEdgePhi_OutUp);
+      const float highEdgePhi_OutUp = xtd::atan2(highEdgeY_OutUp, highEdgeX_OutUp);
+      const float lowEdgePhi_OutUp = xtd::atan2(lowEdgeY_OutUp, lowEdgeX_OutUp);
+      alpha_OutUp_highEdge =
+          cms::alpakatools::reducePhiRange(cms::alpakatools::phi(highEdgeX_OutUp - mds.anchorX()[thirdMDIndex],
+                                                                 highEdgeY_OutUp - mds.anchorY()[thirdMDIndex]) -
+                                           highEdgePhi_OutUp);
+      alpha_OutUp_lowEdge =
+          cms::alpakatools::reducePhiRange(cms::alpakatools::phi(lowEdgeX_OutUp - mds.anchorX()[thirdMDIndex],
+                                                                 lowEdgeY_OutUp - mds.anchorY()[thirdMDIndex]) -
+                                           lowEdgePhi_OutUp);
 
       tl_axis_highEdge_x = highEdgeX_OutUp - mds.anchorX()[firstMDIndex];
       tl_axis_highEdge_y = highEdgeY_OutUp - mds.anchorY()[firstMDIndex];
@@ -972,87 +919,76 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       tl_axis_lowEdge_y = lowEdgeY_OutUp - mds.anchorY()[firstMDIndex];
 
       betaOutRHmin = -alpha_OutUp_highEdge +
-                     cms::alpakatools::reducePhiRange(
-                         acc, cms::alpakatools::phi(acc, tl_axis_highEdge_x, tl_axis_highEdge_y) - highEdgePhi_OutUp);
-      betaOutRHmax = -alpha_OutUp_lowEdge +
-                     cms::alpakatools::reducePhiRange(
-                         acc, cms::alpakatools::phi(acc, tl_axis_lowEdge_x, tl_axis_lowEdge_y) - lowEdgePhi_OutUp);
+                     cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_highEdge_x, tl_axis_highEdge_y) -
+                                                      highEdgePhi_OutUp);
+      betaOutRHmax =
+          -alpha_OutUp_lowEdge + cms::alpakatools::reducePhiRange(
+                                     cms::alpakatools::phi(tl_axis_lowEdge_x, tl_axis_lowEdge_y) - lowEdgePhi_OutUp);
     }
 
     //beta computation
-    float drt_tl_axis = alpaka::math::sqrt(acc, tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
+    float drt_tl_axis = xtd::sqrt(tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
 
     //innerOuterAnchor - innerInnerAnchor
-    const float rt_InSeg = alpaka::math::sqrt(acc,
-                                              (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
-                                                      (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
-                                                  (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
-                                                      (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
+    const float rt_InSeg = xtd::sqrt((mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
+                                         (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
+                                     (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
+                                         (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
 
     float betaAv = 0.5f * (betaIn + betaOut);
-    float pt_beta = drt_tl_axis * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);
+    float pt_beta = drt_tl_axis * k2Rinv1GeVf / xtd::sin(betaAv);
     int lIn = 5;
     int lOut = isEC_lastLayer ? 11 : 5;
-    float sdOut_dr = alpaka::math::sqrt(acc,
-                                        (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
-                                                (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
-                                            (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
-                                                (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
+    float sdOut_dr = xtd::sqrt((mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
+                                   (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
+                               (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
+                                   (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
     float sdOut_d = mds.anchorRt()[fourthMDIndex] - mds.anchorRt()[thirdMDIndex];
 
-    runDeltaBetaIterations(acc, betaIn, betaOut, pt_beta, rt_InSeg, sdOut_dr, drt_tl_axis, lIn);
+    runDeltaBetaIterations(betaIn, betaOut, pt_beta, rt_InSeg, sdOut_dr, drt_tl_axis, lIn);
 
-    const float betaInMMSF = (alpaka::math::abs(acc, betaInRHmin + betaInRHmax) > 0)
-                                 ? (2.f * betaIn / alpaka::math::abs(acc, betaInRHmin + betaInRHmax))
+    const float betaInMMSF = (xtd::abs(betaInRHmin + betaInRHmax) > 0)
+                                 ? (2.f * betaIn / xtd::abs(betaInRHmin + betaInRHmax))
                                  : 0.f;  //mean value of min,max is the old betaIn
-    const float betaOutMMSF = (alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax) > 0)
-                                  ? (2.f * betaOut / alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax))
-                                  : 0.f;
+    const float betaOutMMSF =
+        (xtd::abs(betaOutRHmin + betaOutRHmax) > 0) ? (2.f * betaOut / xtd::abs(betaOutRHmin + betaOutRHmax)) : 0.f;
     betaInRHmin *= betaInMMSF;
     betaInRHmax *= betaInMMSF;
     betaOutRHmin *= betaOutMMSF;
     betaOutRHmax *= betaOutMMSF;
 
-    float min_ptBeta_maxPtBeta = alpaka::math::min(
-        acc, alpaka::math::abs(acc, pt_beta), kPt_betaMax);  //need to confimm the range-out value of 7 GeV
+    float min_ptBeta_maxPtBeta =
+        xtd::fmin(xtd::abs(pt_beta), kPt_betaMax);  //need to confimm the range-out value of 7 GeV
     const float dBetaMuls2 = thetaMuls2 * 16.f / (min_ptBeta_maxPtBeta * min_ptBeta_maxPtBeta);
 
     const float alphaInAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, alpha_InLo),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+        xtd::fmax(xtd::abs(alpha_InLo), xtd::asin(xtd::fmin(rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
     const float alphaOutAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, alpha_OutLo),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
-    const float dBetaInLum = lIn < 11 ? 0.0f : alpaka::math::abs(acc, alphaInAbsReg * kDeltaZLum / z_InLo);
-    const float dBetaOutLum = lOut < 11 ? 0.0f : alpaka::math::abs(acc, alphaOutAbsReg * kDeltaZLum / z_OutLo);
+        xtd::fmax(xtd::abs(alpha_OutLo), xtd::asin(xtd::fmin(rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+    const float dBetaInLum = lIn < 11 ? 0.0f : xtd::abs(alphaInAbsReg * kDeltaZLum / z_InLo);
+    const float dBetaOutLum = lOut < 11 ? 0.0f : xtd::abs(alphaOutAbsReg * kDeltaZLum / z_OutLo);
     const float dBetaLum2 = (dBetaInLum + dBetaOutLum) * (dBetaInLum + dBetaOutLum);
-    const float sinDPhi = alpaka::math::sin(acc, dPhi);
+    const float sinDPhi = xtd::sin(dPhi);
 
     float dBetaROut = 0;
     if (isEC_lastLayer) {
-      dBetaROut = (alpaka::math::sqrt(acc, highEdgeX_OutUp * highEdgeX_OutUp + highEdgeY_OutUp * highEdgeY_OutUp) -
-                   alpaka::math::sqrt(acc, lowEdgeX_OutUp * lowEdgeX_OutUp + lowEdgeY_OutUp * lowEdgeY_OutUp)) *
+      dBetaROut = (xtd::sqrt(highEdgeX_OutUp * highEdgeX_OutUp + highEdgeY_OutUp * highEdgeY_OutUp) -
+                   xtd::sqrt(lowEdgeX_OutUp * lowEdgeX_OutUp + lowEdgeY_OutUp * lowEdgeY_OutUp)) *
                   sinDPhi / drt_tl_axis;
     }
 
     const float dBetaROut2 = dBetaROut * dBetaROut;
 
-    float dBetaRes = 0.02f / alpaka::math::min(acc, sdOut_d, drt_InSeg);
-    float dBetaCut2 =
-        (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 + dBetaROut2 +
-         0.25f *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)) *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)));
+    float dBetaRes = 0.02f / xtd::fmin(sdOut_d, drt_InSeg);
+    float dBetaCut2 = (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 + dBetaROut2 +
+                       0.25f * (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)) *
+                           (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)));
 
     dBeta = betaIn - betaOut;
     return dBeta * dBeta <= dBetaCut2;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutBBEE(TAcc const& acc,
-                                                                ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutBBEE(ModulesConst modules,
                                                                 MiniDoubletsConst mds,
                                                                 SegmentsConst segments,
                                                                 uint16_t innerInnerLowerModuleIndex,
@@ -1074,7 +1010,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float z_InLo = mds.anchorZ()[firstMDIndex];
     float z_OutLo = mds.anchorZ()[thirdMDIndex];
 
-    float rIn = alpaka::math::sqrt(acc, z_InLo * z_InLo + rt_InLo * rt_InLo);
+    float rIn = xtd::sqrt(z_InLo * z_InLo + rt_InLo * rt_InLo);
     const float thetaMuls2 = (kMulsInGeV * kMulsInGeV) * (0.1f + 0.2f * (rt_OutLo - rt_InLo) / 50.f) * (rIn / rt_InLo);
 
     float midPointX = 0.5f * (mds.anchorX()[firstMDIndex] + mds.anchorX()[thirdMDIndex]);
@@ -1082,7 +1018,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float diffX = mds.anchorX()[thirdMDIndex] - mds.anchorX()[firstMDIndex];
     float diffY = mds.anchorY()[thirdMDIndex] - mds.anchorY()[firstMDIndex];
 
-    float dPhi = cms::alpakatools::deltaPhi(acc, midPointX, midPointY, diffX, diffY);
+    float dPhi = cms::alpakatools::deltaPhi(midPointX, midPointY, diffX, diffY);
 
     float sdIn_alpha = __H2F(segments.dPhiChanges()[innerSegmentIndex]);
     float sdIn_alpha_min = __H2F(segments.dPhiChangeMins()[innerSegmentIndex]);
@@ -1090,28 +1026,26 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float sdOut_alpha = sdIn_alpha;
 
     float sdOut_dPhiPos =
-        cms::alpakatools::reducePhiRange(acc, mds.anchorPhi()[fourthMDIndex] - mds.anchorPhi()[thirdMDIndex]);
+        cms::alpakatools::reducePhiRange(mds.anchorPhi()[fourthMDIndex] - mds.anchorPhi()[thirdMDIndex]);
 
     float sdOut_dPhiChange = __H2F(segments.dPhiChanges()[outerSegmentIndex]);
     float sdOut_dPhiChange_min = __H2F(segments.dPhiChangeMins()[outerSegmentIndex]);
     float sdOut_dPhiChange_max = __H2F(segments.dPhiChangeMaxs()[outerSegmentIndex]);
 
-    float sdOut_alphaOutRHmin = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange_min - sdOut_dPhiPos);
-    float sdOut_alphaOutRHmax = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange_max - sdOut_dPhiPos);
-    float sdOut_alphaOut = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange - sdOut_dPhiPos);
+    float sdOut_alphaOutRHmin = cms::alpakatools::reducePhiRange(sdOut_dPhiChange_min - sdOut_dPhiPos);
+    float sdOut_alphaOutRHmax = cms::alpakatools::reducePhiRange(sdOut_dPhiChange_max - sdOut_dPhiPos);
+    float sdOut_alphaOut = cms::alpakatools::reducePhiRange(sdOut_dPhiChange - sdOut_dPhiPos);
 
     float tl_axis_x = mds.anchorX()[fourthMDIndex] - mds.anchorX()[firstMDIndex];
     float tl_axis_y = mds.anchorY()[fourthMDIndex] - mds.anchorY()[firstMDIndex];
 
-    float betaIn =
-        sdIn_alpha - cms::alpakatools::reducePhiRange(
-                         acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[firstMDIndex]);
+    float betaIn = sdIn_alpha - cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                 mds.anchorPhi()[firstMDIndex]);
 
     float betaInRHmin = betaIn;
     float betaInRHmax = betaIn;
-    float betaOut =
-        -sdOut_alphaOut + cms::alpakatools::reducePhiRange(
-                              acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[fourthMDIndex]);
+    float betaOut = -sdOut_alphaOut + cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                       mds.anchorPhi()[fourthMDIndex]);
 
     float betaOutRHmin = betaOut;
     float betaOutRHmax = betaOut;
@@ -1128,69 +1062,62 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     betaOutRHmax = betaOut - sdOut_alphaOutRHmax + sdOut_alphaOut;
 
     float swapTemp;
-    if (alpaka::math::abs(acc, betaOutRHmin) > alpaka::math::abs(acc, betaOutRHmax)) {
+    if (xtd::abs(betaOutRHmin) > xtd::abs(betaOutRHmax)) {
       swapTemp = betaOutRHmin;
       betaOutRHmin = betaOutRHmax;
       betaOutRHmax = swapTemp;
     }
 
-    if (alpaka::math::abs(acc, betaInRHmin) > alpaka::math::abs(acc, betaInRHmax)) {
+    if (xtd::abs(betaInRHmin) > xtd::abs(betaInRHmax)) {
       swapTemp = betaInRHmin;
       betaInRHmin = betaInRHmax;
       betaInRHmax = swapTemp;
     }
 
-    float sdIn_dr = alpaka::math::sqrt(acc,
-                                       (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
-                                               (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
-                                           (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
-                                               (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
+    float sdIn_dr = xtd::sqrt((mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
+                                  (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
+                              (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
+                                  (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
     float sdIn_d = rt_InOut - rt_InLo;
 
-    float dr = alpaka::math::sqrt(acc, tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
+    float dr = xtd::sqrt(tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
 
     float betaAv = 0.5f * (betaIn + betaOut);
-    float pt_beta = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);
+    float pt_beta = dr * k2Rinv1GeVf / xtd::sin(betaAv);
 
     float lIn = 5;
     float lOut = 11;
 
-    float sdOut_dr = alpaka::math::sqrt(acc,
-                                        (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
-                                                (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
-                                            (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
-                                                (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
+    float sdOut_dr = xtd::sqrt((mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
+                                   (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
+                               (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
+                                   (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
     float sdOut_d = mds.anchorRt()[fourthMDIndex] - mds.anchorRt()[thirdMDIndex];
 
-    runDeltaBetaIterations(acc, betaIn, betaOut, pt_beta, sdIn_dr, sdOut_dr, dr, lIn);
+    runDeltaBetaIterations(betaIn, betaOut, pt_beta, sdIn_dr, sdOut_dr, dr, lIn);
 
-    const float betaInMMSF = (alpaka::math::abs(acc, betaInRHmin + betaInRHmax) > 0)
-                                 ? (2.f * betaIn / alpaka::math::abs(acc, betaInRHmin + betaInRHmax))
+    const float betaInMMSF = (xtd::abs(betaInRHmin + betaInRHmax) > 0)
+                                 ? (2.f * betaIn / xtd::abs(betaInRHmin + betaInRHmax))
                                  : 0.;  //mean value of min,max is the old betaIn
-    const float betaOutMMSF = (alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax) > 0)
-                                  ? (2.f * betaOut / alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax))
-                                  : 0.;
+    const float betaOutMMSF =
+        (xtd::abs(betaOutRHmin + betaOutRHmax) > 0) ? (2.f * betaOut / xtd::abs(betaOutRHmin + betaOutRHmax)) : 0.;
     betaInRHmin *= betaInMMSF;
     betaInRHmax *= betaInMMSF;
     betaOutRHmin *= betaOutMMSF;
     betaOutRHmax *= betaOutMMSF;
 
-    float min_ptBeta_maxPtBeta = alpaka::math::min(
-        acc, alpaka::math::abs(acc, pt_beta), kPt_betaMax);  //need to confirm the range-out value of 7 GeV
+    float min_ptBeta_maxPtBeta =
+        xtd::fmin(xtd::abs(pt_beta), kPt_betaMax);  //need to confirm the range-out value of 7 GeV
     const float dBetaMuls2 = thetaMuls2 * 16.f / (min_ptBeta_maxPtBeta * min_ptBeta_maxPtBeta);
 
     const float alphaInAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, sdIn_alpha),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+        xtd::fmax(xtd::abs(sdIn_alpha), xtd::asin(xtd::fmin(rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
     const float alphaOutAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, sdOut_alpha),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
-    const float dBetaInLum = lIn < 11 ? 0.0f : alpaka::math::abs(acc, alphaInAbsReg * kDeltaZLum / z_InLo);
-    const float dBetaOutLum = lOut < 11 ? 0.0f : alpaka::math::abs(acc, alphaOutAbsReg * kDeltaZLum / z_OutLo);
+        xtd::fmax(xtd::abs(sdOut_alpha), xtd::asin(xtd::fmin(rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+    const float dBetaInLum = lIn < 11 ? 0.0f : xtd::abs(alphaInAbsReg * kDeltaZLum / z_InLo);
+    const float dBetaOutLum = lOut < 11 ? 0.0f : xtd::abs(alphaOutAbsReg * kDeltaZLum / z_OutLo);
     const float dBetaLum2 = (dBetaInLum + dBetaOutLum) * (dBetaInLum + dBetaOutLum);
-    const float sinDPhi = alpaka::math::sin(acc, dPhi);
+    const float sinDPhi = xtd::sin(dPhi);
 
     const float dBetaRIn2 = 0;  // TODO-RH
     float dBetaROut = 0;
@@ -1200,26 +1127,22 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       const float highEdgeY_OutUp = mds.anchorY()[fourthMDIndex] + modules.edgeDy()[outerOuterLowerModuleIndex];
       const float lowEdgeX_OutUp = mds.anchorX()[fourthMDIndex] - modules.edgeDx()[outerOuterLowerModuleIndex];
       const float lowEdgeY_OutUp = mds.anchorY()[fourthMDIndex] - modules.edgeDy()[outerOuterLowerModuleIndex];
-      dBetaROut = (alpaka::math::sqrt(acc, highEdgeX_OutUp * highEdgeX_OutUp + highEdgeY_OutUp * highEdgeY_OutUp) -
-                   alpaka::math::sqrt(acc, lowEdgeX_OutUp * lowEdgeX_OutUp + lowEdgeY_OutUp * lowEdgeY_OutUp)) *
+      dBetaROut = (xtd::sqrt(highEdgeX_OutUp * highEdgeX_OutUp + highEdgeY_OutUp * highEdgeY_OutUp) -
+                   xtd::sqrt(lowEdgeX_OutUp * lowEdgeX_OutUp + lowEdgeY_OutUp * lowEdgeY_OutUp)) *
                   sinDPhi / dr;
     }
 
     const float dBetaROut2 = dBetaROut * dBetaROut;
 
-    float dBetaRes = 0.02f / alpaka::math::min(acc, sdOut_d, sdIn_d);
-    float dBetaCut2 =
-        (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 + dBetaRIn2 + dBetaROut2 +
-         0.25f *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)) *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)));
+    float dBetaRes = 0.02f / xtd::fmin(sdOut_d, sdIn_d);
+    float dBetaCut2 = (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 + dBetaRIn2 + dBetaROut2 +
+                       0.25f * (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)) *
+                           (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)));
     dBeta = betaIn - betaOut;
     return dBeta * dBeta <= dBetaCut2;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutEEEE(TAcc const& acc,
-                                                                ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaCutEEEE(ModulesConst modules,
                                                                 MiniDoubletsConst mds,
                                                                 SegmentsConst segments,
                                                                 uint16_t innerInnerLowerModuleIndex,
@@ -1245,111 +1168,98 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float sdIn_alpha = __H2F(segments.dPhiChanges()[innerSegmentIndex]);
     float sdOut_alpha = sdIn_alpha;  //weird
     float sdOut_dPhiPos =
-        cms::alpakatools::reducePhiRange(acc, mds.anchorPhi()[fourthMDIndex] - mds.anchorPhi()[thirdMDIndex]);
+        cms::alpakatools::reducePhiRange(mds.anchorPhi()[fourthMDIndex] - mds.anchorPhi()[thirdMDIndex]);
 
     float sdOut_dPhiChange = __H2F(segments.dPhiChanges()[outerSegmentIndex]);
     float sdOut_dPhiChange_min = __H2F(segments.dPhiChangeMins()[outerSegmentIndex]);
     float sdOut_dPhiChange_max = __H2F(segments.dPhiChangeMaxs()[outerSegmentIndex]);
 
-    float sdOut_alphaOutRHmin = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange_min - sdOut_dPhiPos);
-    float sdOut_alphaOutRHmax = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange_max - sdOut_dPhiPos);
-    float sdOut_alphaOut = cms::alpakatools::reducePhiRange(acc, sdOut_dPhiChange - sdOut_dPhiPos);
+    float sdOut_alphaOutRHmin = cms::alpakatools::reducePhiRange(sdOut_dPhiChange_min - sdOut_dPhiPos);
+    float sdOut_alphaOutRHmax = cms::alpakatools::reducePhiRange(sdOut_dPhiChange_max - sdOut_dPhiPos);
+    float sdOut_alphaOut = cms::alpakatools::reducePhiRange(sdOut_dPhiChange - sdOut_dPhiPos);
 
     float tl_axis_x = mds.anchorX()[fourthMDIndex] - mds.anchorX()[firstMDIndex];
     float tl_axis_y = mds.anchorY()[fourthMDIndex] - mds.anchorY()[firstMDIndex];
 
-    float betaIn =
-        sdIn_alpha - cms::alpakatools::reducePhiRange(
-                         acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[firstMDIndex]);
+    float betaIn = sdIn_alpha - cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                 mds.anchorPhi()[firstMDIndex]);
 
     float sdIn_alphaRHmin = __H2F(segments.dPhiChangeMins()[innerSegmentIndex]);
     float sdIn_alphaRHmax = __H2F(segments.dPhiChangeMaxs()[innerSegmentIndex]);
     float betaInRHmin = betaIn + sdIn_alphaRHmin - sdIn_alpha;
     float betaInRHmax = betaIn + sdIn_alphaRHmax - sdIn_alpha;
 
-    float betaOut =
-        -sdOut_alphaOut + cms::alpakatools::reducePhiRange(
-                              acc, cms::alpakatools::phi(acc, tl_axis_x, tl_axis_y) - mds.anchorPhi()[fourthMDIndex]);
+    float betaOut = -sdOut_alphaOut + cms::alpakatools::reducePhiRange(cms::alpakatools::phi(tl_axis_x, tl_axis_y) -
+                                                                       mds.anchorPhi()[fourthMDIndex]);
 
     float betaOutRHmin = betaOut - sdOut_alphaOutRHmin + sdOut_alphaOut;
     float betaOutRHmax = betaOut - sdOut_alphaOutRHmax + sdOut_alphaOut;
 
     float swapTemp;
-    if (alpaka::math::abs(acc, betaOutRHmin) > alpaka::math::abs(acc, betaOutRHmax)) {
+    if (xtd::abs(betaOutRHmin) > xtd::abs(betaOutRHmax)) {
       swapTemp = betaOutRHmin;
       betaOutRHmin = betaOutRHmax;
       betaOutRHmax = swapTemp;
     }
 
-    if (alpaka::math::abs(acc, betaInRHmin) > alpaka::math::abs(acc, betaInRHmax)) {
+    if (xtd::abs(betaInRHmin) > xtd::abs(betaInRHmax)) {
       swapTemp = betaInRHmin;
       betaInRHmin = betaInRHmax;
       betaInRHmax = swapTemp;
     }
-    float sdIn_dr = alpaka::math::sqrt(acc,
-                                       (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
-                                               (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
-                                           (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
-                                               (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
+    float sdIn_dr = xtd::sqrt((mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) *
+                                  (mds.anchorX()[secondMDIndex] - mds.anchorX()[firstMDIndex]) +
+                              (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]) *
+                                  (mds.anchorY()[secondMDIndex] - mds.anchorY()[firstMDIndex]));
     float sdIn_d = rt_InOut - rt_InLo;
 
-    float dr = alpaka::math::sqrt(acc, tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
+    float dr = xtd::sqrt(tl_axis_x * tl_axis_x + tl_axis_y * tl_axis_y);
 
     float betaAv = 0.5f * (betaIn + betaOut);
-    float pt_beta = dr * k2Rinv1GeVf / alpaka::math::sin(acc, betaAv);
+    float pt_beta = dr * k2Rinv1GeVf / xtd::sin(betaAv);
 
     int lIn = 11;   //endcap
     int lOut = 13;  //endcap
 
-    float sdOut_dr = alpaka::math::sqrt(acc,
-                                        (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
-                                                (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
-                                            (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
-                                                (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
+    float sdOut_dr = xtd::sqrt((mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) *
+                                   (mds.anchorX()[fourthMDIndex] - mds.anchorX()[thirdMDIndex]) +
+                               (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]) *
+                                   (mds.anchorY()[fourthMDIndex] - mds.anchorY()[thirdMDIndex]));
     float sdOut_d = mds.anchorRt()[fourthMDIndex] - mds.anchorRt()[thirdMDIndex];
 
-    runDeltaBetaIterations(acc, betaIn, betaOut, pt_beta, sdIn_dr, sdOut_dr, dr, lIn);
+    runDeltaBetaIterations(betaIn, betaOut, pt_beta, sdIn_dr, sdOut_dr, dr, lIn);
 
-    const float betaInMMSF = (alpaka::math::abs(acc, betaInRHmin + betaInRHmax) > 0)
-                                 ? (2.f * betaIn / alpaka::math::abs(acc, betaInRHmin + betaInRHmax))
+    const float betaInMMSF = (xtd::abs(betaInRHmin + betaInRHmax) > 0)
+                                 ? (2.f * betaIn / xtd::abs(betaInRHmin + betaInRHmax))
                                  : 0.;  //mean value of min,max is the old betaIn
-    const float betaOutMMSF = (alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax) > 0)
-                                  ? (2.f * betaOut / alpaka::math::abs(acc, betaOutRHmin + betaOutRHmax))
-                                  : 0.;
+    const float betaOutMMSF =
+        (xtd::abs(betaOutRHmin + betaOutRHmax) > 0) ? (2.f * betaOut / xtd::abs(betaOutRHmin + betaOutRHmax)) : 0.;
     betaInRHmin *= betaInMMSF;
     betaInRHmax *= betaInMMSF;
     betaOutRHmin *= betaOutMMSF;
     betaOutRHmax *= betaOutMMSF;
 
-    float min_ptBeta_maxPtBeta = alpaka::math::min(
-        acc, alpaka::math::abs(acc, pt_beta), kPt_betaMax);  //need to confirm the range-out value of 7 GeV
+    float min_ptBeta_maxPtBeta =
+        xtd::fmin(xtd::abs(pt_beta), kPt_betaMax);  //need to confirm the range-out value of 7 GeV
     const float dBetaMuls2 = thetaMuls2 * 16.f / (min_ptBeta_maxPtBeta * min_ptBeta_maxPtBeta);
 
     const float alphaInAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, sdIn_alpha),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+        xtd::fmax(xtd::abs(sdIn_alpha), xtd::asin(xtd::fmin(rt_InLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
     const float alphaOutAbsReg =
-        alpaka::math::max(acc,
-                          alpaka::math::abs(acc, sdOut_alpha),
-                          alpaka::math::asin(acc, alpaka::math::min(acc, rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
-    const float dBetaInLum = lIn < 11 ? 0.0f : alpaka::math::abs(acc, alphaInAbsReg * kDeltaZLum / z_InLo);
-    const float dBetaOutLum = lOut < 11 ? 0.0f : alpaka::math::abs(acc, alphaOutAbsReg * kDeltaZLum / z_OutLo);
+        xtd::fmax(xtd::abs(sdOut_alpha), xtd::asin(xtd::fmin(rt_OutLo * k2Rinv1GeVf / 3.0f, kSinAlphaMax)));
+    const float dBetaInLum = lIn < 11 ? 0.0f : xtd::abs(alphaInAbsReg * kDeltaZLum / z_InLo);
+    const float dBetaOutLum = lOut < 11 ? 0.0f : xtd::abs(alphaOutAbsReg * kDeltaZLum / z_OutLo);
     const float dBetaLum2 = (dBetaInLum + dBetaOutLum) * (dBetaInLum + dBetaOutLum);
 
-    float dBetaRes = 0.02f / alpaka::math::min(acc, sdOut_d, sdIn_d);
-    float dBetaCut2 =
-        (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 +
-         0.25f *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)) *
-             (alpaka::math::abs(acc, betaInRHmin - betaInRHmax) + alpaka::math::abs(acc, betaOutRHmin - betaOutRHmax)));
+    float dBetaRes = 0.02f / xtd::fmin(sdOut_d, sdIn_d);
+    float dBetaCut2 = (dBetaRes * dBetaRes * 2.0f + dBetaMuls2 + dBetaLum2 +
+                       0.25f * (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)) *
+                           (xtd::abs(betaInRHmin - betaInRHmax) + xtd::abs(betaOutRHmin - betaOutRHmax)));
     dBeta = betaIn - betaOut;
     return dBeta * dBeta <= dBetaCut2;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaAlgoSelector(TAcc const& acc,
-                                                                     ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletdBetaAlgoSelector(ModulesConst modules,
                                                                      MiniDoubletsConst mds,
                                                                      SegmentsConst segments,
                                                                      uint16_t innerInnerLowerModuleIndex,
@@ -1371,8 +1281,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     if (innerInnerLowerModuleSubdet == Barrel and innerOuterLowerModuleSubdet == Barrel and
         outerInnerLowerModuleSubdet == Barrel and outerOuterLowerModuleSubdet == Barrel) {
-      return runQuintupletdBetaCutBBBB(acc,
-                                       modules,
+      return runQuintupletdBetaCutBBBB(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -1389,8 +1298,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        ptCut);
     } else if (innerInnerLowerModuleSubdet == Barrel and innerOuterLowerModuleSubdet == Barrel and
                outerInnerLowerModuleSubdet == Endcap and outerOuterLowerModuleSubdet == Endcap) {
-      return runQuintupletdBetaCutBBEE(acc,
-                                       modules,
+      return runQuintupletdBetaCutBBEE(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -1407,8 +1315,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        ptCut);
     } else if (innerInnerLowerModuleSubdet == Barrel and innerOuterLowerModuleSubdet == Barrel and
                outerInnerLowerModuleSubdet == Barrel and outerOuterLowerModuleSubdet == Endcap) {
-      return runQuintupletdBetaCutBBBB(acc,
-                                       modules,
+      return runQuintupletdBetaCutBBBB(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -1425,8 +1332,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        ptCut);
     } else if (innerInnerLowerModuleSubdet == Barrel and innerOuterLowerModuleSubdet == Endcap and
                outerInnerLowerModuleSubdet == Endcap and outerOuterLowerModuleSubdet == Endcap) {
-      return runQuintupletdBetaCutBBEE(acc,
-                                       modules,
+      return runQuintupletdBetaCutBBEE(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -1443,8 +1349,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        ptCut);
     } else if (innerInnerLowerModuleSubdet == Endcap and innerOuterLowerModuleSubdet == Endcap and
                outerInnerLowerModuleSubdet == Endcap and outerOuterLowerModuleSubdet == Endcap) {
-      return runQuintupletdBetaCutEEEE(acc,
-                                       modules,
+      return runQuintupletdBetaCutEEEE(modules,
                                        mds,
                                        segments,
                                        innerInnerLowerModuleIndex,
@@ -1466,9 +1371,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
   // The cuts of a T5 that depend only on the inner T3 and the outer T3's first segment (outer LS1, thirdSegmentIndex):
   // the first dBeta cut. The T5 builders apply them once per (inner T3, outer LS1).
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS1Cuts(TAcc const& acc,
-                                                              ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS1Cuts(ModulesConst modules,
                                                               MiniDoubletsConst mds,
                                                               SegmentsConst segments,
                                                               TripletsConst triplets,
@@ -1486,8 +1389,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const unsigned int secondMDIndex = segments.mdIndices()[secondSegmentIndex][0];
     const unsigned int thirdMDIndex = segments.mdIndices()[secondSegmentIndex][1];
     const unsigned int fourthMDIndex = segments.mdIndices()[thirdSegmentIndex][1];
-    return runQuintupletdBetaAlgoSelector(acc,
-                                          modules,
+    return runQuintupletdBetaAlgoSelector(modules,
                                           mds,
                                           segments,
                                           lowerModuleIndex1,
@@ -1506,9 +1408,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
   // The cuts of a T5 that depend only on the inner T3's first segment and the outer T3's second segment (outer LS2):
   // the second dBeta cut.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS2Cuts(TAcc const& acc,
-                                                              ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS2Cuts(ModulesConst modules,
                                                               MiniDoubletsConst mds,
                                                               SegmentsConst segments,
                                                               TripletsConst triplets,
@@ -1528,8 +1428,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const unsigned int secondMDIndex = segments.mdIndices()[secondSegmentIndex][0];
     const unsigned int fourthMDIndex = segments.mdIndices()[thirdSegmentIndex][1];
     const unsigned int fifthMDIndex = segments.mdIndices()[fourthSegmentIndex][1];
-    return runQuintupletdBetaAlgoSelector(acc,
-                                          modules,
+    return runQuintupletdBetaAlgoSelector(modules,
                                           mds,
                                           segments,
                                           lowerModuleIndex1,
@@ -1551,9 +1450,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   // empty), so a repeated (first-inner segment, outer LS2) pair reuses it. Threads of different blocks read and write
   // an entry without atomics on purpose: each 32-bit word is a self-consistent (segment, decision) pair written by one
   // aligned store, and a reader uses it only if the segment matches, so a value from another writer is only a miss.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS2CutsCached(TAcc const& acc,
-                                                                    ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passInnerT3OuterLS2CutsCached(ModulesConst modules,
                                                                     MiniDoubletsConst mds,
                                                                     SegmentsConst segments,
                                                                     TripletsConst triplets,
@@ -1569,15 +1466,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       return cached & 1u;
     float dBeta2;
     const bool pass = passInnerT3OuterLS2Cuts(
-        acc, modules, mds, segments, triplets, lowerModuleIndex1, innerTripletIndex, outerTripletIndex, dBeta2, ptCut);
+        modules, mds, segments, triplets, lowerModuleIndex1, innerTripletIndex, outerTripletIndex, dBeta2, ptCut);
     outerLS2PassCache[fourthSegmentIndex] = tag | (pass ? 1u : 0u);
     return pass;
   }
 
   // Radius of the circle through the anchor hits of MDs 2, 3, 4 (inner triplet and the outer triplet's first segment).
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeT5BridgeRadius(TAcc const& acc,
-                                                             MiniDoubletsConst mds,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float computeT5BridgeRadius(MiniDoubletsConst mds,
                                                              SegmentsConst segments,
                                                              TripletsConst triplets,
                                                              unsigned int innerTripletIndex,
@@ -1586,8 +1481,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const unsigned int secondMDIndex = segments.mdIndices()[secondSegmentIndex][0];
     const unsigned int thirdMDIndex = segments.mdIndices()[secondSegmentIndex][1];
     const unsigned int fourthMDIndex = segments.mdIndices()[thirdSegmentIndex][1];
-    return std::get<0>(computeRadiusFromThreeAnchorHits(acc,
-                                                        mds.anchorX()[secondMDIndex],
+    return std::get<0>(computeRadiusFromThreeAnchorHits(mds.anchorX()[secondMDIndex],
                                                         mds.anchorY()[secondMDIndex],
                                                         mds.anchorX()[thirdMDIndex],
                                                         mds.anchorY()[thirdMDIndex],
@@ -1603,10 +1497,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 #else
 #define LST_DNN_FEATURES_INLINE ALPAKA_FN_INLINE
 #endif
-  template <int N, int iA, int iB, int iC, int iMid, alpaka::concepts::Acc TAcc>
+  template <int N, int iA, int iB, int iC, int iMid>
   ALPAKA_FN_ACC LST_DNN_FEATURES_INLINE
-      dnn::t5dnn::ExtraFeatures computeDnnFeatures(TAcc const& acc,
-                                                   ModulesConst modules,
+      dnn::t5dnn::ExtraFeatures computeDnnFeatures(ModulesConst modules,
                                                    MiniDoubletsConst mds,
                                                    MiniDoubletsOccupancyConst mdOccupancy,
                                                    TripletCountsConst tripletCountsByMD,
@@ -1618,23 +1511,21 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       ay[i] = mds.anchorY()[md[i]];
       az[i] = mds.anchorZ()[md[i]];
     }
-    const auto circle = computeRadiusFromThreeAnchorHits(acc, ax[iA], ay[iA], ax[iB], ay[iB], ax[iC], ay[iC]);
+    const auto circle = computeRadiusFromThreeAnchorHits(ax[iA], ay[iA], ax[iB], ay[iB], ax[iC], ay[iC]);
     const float cr = std::get<0>(circle), cx = std::get<1>(circle), cy = std::get<2>(circle);
     const float chx = ax[iC] - ax[iA], chy = ay[iC] - ay[iA];
-    const float chord = alpaka::math::sqrt(acc, chx * chx + chy * chy);
+    const float chord = xtd::sqrt(chx * chx + chy * chy);
     // Same radius as cr, measured from the first anchor: numerically safer than cr for nearly straight tracks.
-    const float radiusAtFirstAnchor =
-        alpaka::math::sqrt(acc, (ax[iA] - cx) * (ax[iA] - cx) + (ay[iA] - cy) * (ay[iA] - cy));
+    const float radiusAtFirstAnchor = xtd::sqrt((ax[iA] - cx) * (ax[iA] - cx) + (ay[iA] - cy) * (ay[iA] - cy));
     float arc = chord;
     if (edm::isFinite(radiusAtFirstAnchor) && radiusAtFirstAnchor > 0.f)
-      arc = 2.f * radiusAtFirstAnchor *
-            alpaka::math::asin(acc, alpaka::math::min(acc, chord / (2.f * radiusAtFirstAnchor), 1.f));
+      arc = 2.f * radiusAtFirstAnchor * xtd::asin(xtd::fmin(chord / (2.f * radiusAtFirstAnchor), 1.f));
     const float cotTheta = (az[iC] - az[iA]) / arc;
     float sumW = 0.f, maxW = 0.f, maxPull = 0.f;
     for (int i = 0; i < N; ++i) {
       const uint16_t lowerModuleIndex = lm[i];
       float tx = cy - ay[i], ty = ax[i] - cx;
-      const float tn = alpaka::math::sqrt(acc, tx * tx + ty * ty);
+      const float tn = xtd::sqrt(tx * tx + ty * ty);
       tx /= tn;
       ty /= tn;
       if (!edm::isFinite(tx) || !edm::isFinite(ty)) {
@@ -1649,8 +1540,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       // u = direction across the strips in the sensor plane, n = sensor normal (tilted barrel via drdz, endcap = z).
       float ux, uy, nx, ny, nz;
       if (modules.subdets()[lowerModuleIndex] == Barrel) {
-        const float cphi = alpaka::math::cos(acc, modules.phi()[lowerModuleIndex]);
-        const float sphi = alpaka::math::sin(acc, modules.phi()[lowerModuleIndex]);
+        const float cphi = xtd::cos(modules.phi()[lowerModuleIndex]);
+        const float sphi = xtd::sin(modules.phi()[lowerModuleIndex]);
         ux = -sphi;
         uy = cphi;
         nx = cphi;
@@ -1661,7 +1552,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         ux = 0.f;
         uy = 1.f;
         if (edm::isFinite(slope)) {
-          ux = 1.f / alpaka::math::sqrt(acc, 1.f + slope * slope);
+          ux = 1.f / xtd::sqrt(1.f + slope * slope);
           uy = slope * ux;
         }
         nx = 0.f;
@@ -1675,11 +1566,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       const float vn = tx * nx + ty * ny + cotTheta * nz;
       const float residual = (dx * ux + dy * uy) - vu * (dx * nx + dy * ny + dz * nz) / vn;
       const float width = (modules.moduleType()[lowerModuleIndex] == PS) ? kWidthPS : kWidth2S;
-      const float pull = alpaka::math::abs(acc, residual) / (width * 0.40824829f);
-      const float mdDirW = -alpaka::math::log(acc, alpaka::math::max(acc, 1.f - pull * 0.40824829f, 0.05f));
+      const float pull = xtd::abs(residual) / (width * 0.40824829f);
+      const float mdDirW = -xtd::log(xtd::fmax(1.f - pull * 0.40824829f, 0.05f));
       sumW += mdDirW;
-      maxW = alpaka::math::max(acc, maxW, mdDirW);
-      maxPull = alpaka::math::max(acc, maxPull, pull);
+      maxW = xtd::fmax(maxW, mdDirW);
+      maxPull = xtd::fmax(maxPull, pull);
     }
     dnn::t5dnn::ExtraFeatures feat;
     feat.mdDirMeanW = sumW / N;
@@ -1687,16 +1578,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     feat.nT3OutMid = tripletCountsByMD.n()[md[iMid]];
     feat.nT3OutFirst = tripletCountsByMD.n()[md[0]];
     feat.nMDFirstMod = mdOccupancy.nMDs()[lm[0]];
-    feat.dcaXY = alpaka::math::abs(acc, alpaka::math::sqrt(acc, cx * cx + cy * cy) - cr);
+    feat.dcaXY = xtd::abs(xtd::sqrt(cx * cx + cy * cy) - cr);
     feat.mdDirMaxPull = maxPull;
     return feat;
   }
 
   // The cuts of the T5 algorithm after the outer LS1 and LS2 cuts (bridgeRadius is computed per (inner T3, outer LS1));
   // computeQuintupletExtras adds the embedding and fits of a selected T5.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletSelectionOuter(TAcc const& acc,
-                                                                  ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletSelectionOuter(ModulesConst modules,
                                                                   MiniDoubletsConst mds,
                                                                   SegmentsConst segments,
                                                                   TripletsConst triplets,
@@ -1734,8 +1623,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     float inner_pt = 2 * k2Rinv1GeVf * innerRadius;
 
-    if (not passT5RZConstraint(acc,
-                               modules,
+    if (not passT5RZConstraint(modules,
                                mds,
                                firstMDIndex,
                                secondMDIndex,
@@ -1759,10 +1647,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const unsigned int t5Md[Params_T5::kBaseLayers] = {
         firstMDIndex, secondMDIndex, thirdMDIndex, fourthMDIndex, fifthMDIndex};
     const auto t5Feat = computeDnnFeatures<Params_T5::kBaseLayers, 0, 2, 4, 2>(
-        acc, modules, mds, mdOccupancy, tripletCountsByMD, t5Lm, t5Md);
+        modules, mds, mdOccupancy, tripletCountsByMD, t5Lm, t5Md);
     float dnnOutput[dnn::t5dnn::kOutputFeatures];
-    const bool inference = lst::t5dnn::runInference(acc,
-                                                    mds,
+    const bool inference = lst::t5dnn::runInference(mds,
                                                     firstMDIndex,
                                                     secondMDIndex,
                                                     thirdMDIndex,
@@ -1786,9 +1673,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   // Every cut of the T5 algorithm for one (inner, outer) triplet pair.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletSelection(TAcc const& acc,
-                                                             ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuintupletSelection(ModulesConst modules,
                                                              MiniDoubletsConst mds,
                                                              SegmentsConst segments,
                                                              TripletsConst triplets,
@@ -1806,31 +1691,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                                              float& dnnScore,
                                                              const float ptCut) {
     const unsigned int thirdSegmentIndex = triplets.segmentIndices()[outerTripletIndex][0];
-    bridgeRadius = computeT5BridgeRadius(acc, mds, segments, triplets, innerTripletIndex, thirdSegmentIndex);
-    if (not passInnerT3OuterLS1Cuts(acc,
-                                    modules,
-                                    mds,
-                                    segments,
-                                    triplets,
-                                    lowerModuleIndex1,
-                                    innerTripletIndex,
-                                    thirdSegmentIndex,
-                                    dBeta1,
-                                    ptCut))
+    bridgeRadius = computeT5BridgeRadius(mds, segments, triplets, innerTripletIndex, thirdSegmentIndex);
+    if (not passInnerT3OuterLS1Cuts(
+            modules, mds, segments, triplets, lowerModuleIndex1, innerTripletIndex, thirdSegmentIndex, dBeta1, ptCut))
       return false;
-    if (not passInnerT3OuterLS2Cuts(acc,
-                                    modules,
-                                    mds,
-                                    segments,
-                                    triplets,
-                                    lowerModuleIndex1,
-                                    innerTripletIndex,
-                                    outerTripletIndex,
-                                    dBeta2,
-                                    ptCut))
+    if (not passInnerT3OuterLS2Cuts(
+            modules, mds, segments, triplets, lowerModuleIndex1, innerTripletIndex, outerTripletIndex, dBeta2, ptCut))
       return false;
-    return runQuintupletSelectionOuter(acc,
-                                       modules,
+    return runQuintupletSelectionOuter(modules,
                                        mds,
                                        segments,
                                        triplets,
@@ -1846,9 +1714,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        dnnScore);
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeQuintupletExtras(TAcc const& acc,
-                                                              ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeQuintupletExtras(ModulesConst modules,
                                                               MiniDoubletsConst mds,
                                                               SegmentsConst segments,
                                                               TripletsConst triplets,
@@ -1890,8 +1756,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float y4 = mds.anchorY()[fourthMDIndex];
     float y5 = mds.anchorY()[fifthMDIndex];
 
-    lst::t5embdnn::runEmbed(acc,
-                            mds,
+    lst::t5embdnn::runEmbed(mds,
                             firstMDIndex,
                             secondMDIndex,
                             thirdMDIndex,
@@ -1917,9 +1782,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const uint16_t lowerModuleIndices[] = {
         lowerModuleIndex1, lowerModuleIndex2, lowerModuleIndex3, lowerModuleIndex4, lowerModuleIndex5};
 
-    computeSigmasForRegression(acc, modules, lowerModuleIndices, delta1, delta2, slopes, isFlat);
-    regressionRadius = computeRadiusUsingRegression(acc,
-                                                    Params_T5::kBaseLayers,
+    computeSigmasForRegression(modules, lowerModuleIndices, delta1, delta2, slopes, isFlat);
+    regressionRadius = computeRadiusUsingRegression(Params_T5::kBaseLayers,
                                                     xVec,
                                                     yVec,
                                                     delta1,
@@ -1999,8 +1863,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                                         float bridgeRadius) {
     const uint16_t lowerModule1 = triplets.lowerModuleIndices()[innerTripletIndex][0];
     // Reuses the decision of an outer LS2 already tested with the same first-inner segment.
-    if (!passInnerT3OuterLS2CutsCached(acc,
-                                       modules,
+    if (!passInnerT3OuterLS2CutsCached(modules,
                                        mds,
                                        segments,
                                        triplets,
@@ -2011,8 +1874,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                        outerLS2PassCache))
       return;
     float innerRadius, outerRadius, rzChi2, dnnScore;
-    if (!runQuintupletSelectionOuter(acc,
-                                     modules,
+    if (!runQuintupletSelectionOuter(modules,
                                      mds,
                                      segments,
                                      triplets,
@@ -2124,20 +1986,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             // The cap check only skips work: the candidates of a full module are not selected below.
             const bool moduleFull = moduleT5Count[lowerModule1] > kNQuintupletThreshold;
             float dBeta1;
-            const bool pass = !moduleFull && passInnerT3OuterLS1Cuts(acc,
-                                                                     modules,
-                                                                     mds,
-                                                                     segments,
-                                                                     triplets,
-                                                                     lowerModule1,
-                                                                     innerTripletIndex,
-                                                                     outerLS1Index,
-                                                                     dBeta1,
-                                                                     ptCut);
+            const bool pass =
+                !moduleFull &&
+                passInnerT3OuterLS1Cuts(
+                    modules, mds, segments, triplets, lowerModule1, innerTripletIndex, outerLS1Index, dBeta1, ptCut);
             pairNOuterT3s[iPair] = pass ? tripletsRangesBySegment.n()[outerLS1Index] : 0;
             if (pass)
               pairBridgeRadius[iPair] =
-                  computeT5BridgeRadius(acc, mds, segments, triplets, innerTripletIndex, outerLS1Index);
+                  computeT5BridgeRadius(mds, segments, triplets, innerTripletIndex, outerLS1Index);
           }
           alpaka::syncBlockThreads(acc);
           cms::alpakatools::blockPrefixScan(acc, pairNOuterT3s, pairOuterT3sEnd, nChunkPairs, scanWorkspace);
@@ -2258,8 +2114,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         const float bridgeRadius = selected.bridgeRadius[i];
         float regressionCenterX, regressionCenterY, regressionRadius, chiSquared;
         float t5Embed[Params_T5::kEmbed] = {0.f};
-        computeQuintupletExtras(acc,
-                                modules,
+        computeQuintupletExtras(modules,
                                 mds,
                                 segments,
                                 triplets,
@@ -2283,8 +2138,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 #ifdef CUT_VALUE_DEBUG
         {
           float innerRadiusCut, outerRadiusCut, bridgeRadiusCut, dnnScoreCut;
-          runQuintupletSelection(acc,
-                                 modules,
+          runQuintupletSelection(modules,
                                  mds,
                                  segments,
                                  triplets,
@@ -2350,7 +2204,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                                              mdIndices[segIdx[outerTripletIndex][0]][1],
                                                              mdIndices[segIdx[outerTripletIndex][1]][1]};
           const auto t5Feat = computeDnnFeatures<Params_T5::kBaseLayers, 0, 2, 4, 2>(
-              acc, modules, mds, mdOccupancy, tripletCountsByMD, t5Lm, t5Md);
+              modules, mds, mdOccupancy, tripletCountsByMD, t5Lm, t5Md);
           quintuplets.mdDirMeanW()[quintupletIndex] = t5Feat.mdDirMeanW;
           quintuplets.mdDirMaxW()[quintupletIndex] = t5Feat.mdDirMaxW;
           quintuplets.nT3OutMid()[quintupletIndex] = t5Feat.nT3OutMid;

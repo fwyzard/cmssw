@@ -2,6 +2,7 @@
 #define RecoTracker_LSTCore_src_alpaka_Quadruplet_h
 
 #include <limits>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "FWCore/Utilities/interface/isFinite.h"
@@ -105,9 +106,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     quadruplets.regressionCenterY()[quadrupletIndex] = regressionCenterY;
   };
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passT4RZConstraint(TAcc const& acc,
-                                                         ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool passT4RZConstraint(ModulesConst modules,
                                                          MiniDoubletsConst mds,
                                                          unsigned int firstMDIndex,
                                                          unsigned int secondMDIndex,
@@ -179,35 +178,34 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     // But if the initial T4 curve goes across quarters(i.e. cross axis to separate the quarters), need special redeclaration of px,py signs on these to avoid errors
     if (moduleType3 == 0) {  // 0 is ps
       if (x4 < x3 && x3 < x2)
-        px = -alpaka::math::abs(acc, px);
+        px = -xtd::abs(px);
       else if (x4 > x3 && x3 > x2)
-        px = alpaka::math::abs(acc, px);
+        px = xtd::abs(px);
       if (y4 < y3 && y3 < y2)
-        py = -alpaka::math::abs(acc, py);
+        py = -xtd::abs(py);
       else if (y4 > y3 && y3 > y2)
-        py = alpaka::math::abs(acc, py);
+        py = xtd::abs(py);
     } else if (moduleType3 == 1)  // 1 is 2s
     {
       if (x3 < x2 && x2 < x1)
-        px = -alpaka::math::abs(acc, px);
+        px = -xtd::abs(px);
       else if (x3 > x2 && x2 > x1)
-        px = alpaka::math::abs(acc, px);
+        px = xtd::abs(px);
       if (y3 < y2 && y2 < y1)
-        py = -alpaka::math::abs(acc, py);
+        py = -xtd::abs(py);
       else if (y3 > y2 && y2 > y1)
-        py = alpaka::math::abs(acc, py);
+        py = xtd::abs(py);
     }
 
     //to get pz, we use pt/pz=ds/dz, ds is the arclength between MD1 and MD3.
-    float AO = alpaka::math::sqrt(acc, (x1 - x_center) * (x1 - x_center) + (y1 - y_center) * (y1 - y_center));
-    float BO =
-        alpaka::math::sqrt(acc, (x_init - x_center) * (x_init - x_center) + (y_init - y_center) * (y_init - y_center));
+    float AO = xtd::sqrt((x1 - x_center) * (x1 - x_center) + (y1 - y_center) * (y1 - y_center));
+    float BO = xtd::sqrt((x_init - x_center) * (x_init - x_center) + (y_init - y_center) * (y_init - y_center));
     float AB2 = (x1 - x_init) * (x1 - x_init) + (y1 - y_init) * (y1 - y_init);
-    float dPhi = alpaka::math::acos(acc, (AO * AO + BO * BO - AB2) / (2 * AO * BO));
+    float dPhi = xtd::acos((AO * AO + BO * BO - AB2) / (2 * AO * BO));
     float ds = innerRadius / 100 * dPhi;
 
     float pz = (z_init - z1) / ds * pt;
-    float p = alpaka::math::sqrt(acc, px * px + py * py + pz * pz);
+    float p = xtd::sqrt(px * px + py * py + pz * pz);
 
     float a = -2.f * k2Rinv1GeVf * 100 * charge;
 
@@ -238,9 +236,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float rou = a / p;
       // for endcap
       float s = (zsi - z_init) * p / pz;
-      float x = x_init + px / a * alpaka::math::sin(acc, rou * s) - py / a * (1 - alpaka::math::cos(acc, rou * s));
-      float y = y_init + py / a * alpaka::math::sin(acc, rou * s) + px / a * (1 - alpaka::math::cos(acc, rou * s));
-      diffr = (rtsi - alpaka::math::sqrt(acc, x * x + y * y)) * 100;
+      float x = x_init + px / a * xtd::sin(rou * s) - py / a * (1 - xtd::cos(rou * s));
+      float y = y_init + py / a * xtd::sin(rou * s) + px / a * (1 - xtd::cos(rou * s));
+      diffr = (rtsi - xtd::sqrt(x * x + y * y)) * 100;
 
       // for barrel
       if (layeri <= 6) {
@@ -251,16 +249,15 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         float A = paraB * paraB + paraC * paraC;
         float B = 2 * paraA * paraB;
         float C = paraA * paraA - paraC * paraC;
-        float sol1 = (-B + alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float sol2 = (-B - alpaka::math::sqrt(acc, B * B - 4 * A * C)) / (2 * A);
-        float solz1 = alpaka::math::asin(acc, sol1) / rou * pz / p + z_init;
-        float solz2 = alpaka::math::asin(acc, sol2) / rou * pz / p + z_init;
+        float sol1 = (-B + xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float sol2 = (-B - xtd::sqrt(B * B - 4 * A * C)) / (2 * A);
+        float solz1 = xtd::asin(sol1) / rou * pz / p + z_init;
+        float solz2 = xtd::asin(sol2) / rou * pz / p + z_init;
         float diffz1 = (solz1 - zsi) * 100;
         float diffz2 = (solz2 - zsi) * 100;
-        diffz = edm::isNotFinite(diffz1) ? diffz2
-                : edm::isNotFinite(diffz2)
-                    ? diffz1
-                    : ((alpaka::math::abs(acc, diffz1) < alpaka::math::abs(acc, diffz2)) ? diffz1 : diffz2);
+        diffz = edm::isNotFinite(diffz1)   ? diffz2
+                : edm::isNotFinite(diffz2) ? diffz1
+                                           : ((xtd::abs(diffz1) < xtd::abs(diffz2)) ? diffz1 : diffz2);
       }
       residual = (layeri > 6) ? diffr : diffz;
 
@@ -270,7 +267,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       //check the tilted module, side: PosZ, NegZ, Center(for not tilted)
       if (i == 2 || i == 3) {
         uint16_t moduleIndex = (i == 2) ? lowerModuleIndex2 : lowerModuleIndex3;
-        float drdz = alpaka::math::abs(acc, modules.drdzs()[moduleIndex]);
+        float drdz = xtd::abs(modules.drdzs()[moduleIndex]);
         short side = modules.sides()[moduleIndex];
         short subdets = modules.subdets()[moduleIndex];
         const bool isEndcapOrCenter = (subdets == lst::Endcap) or (side == lst::Center);
@@ -301,7 +298,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       rzChiSquared = 12 * (residual4_linear * residual4_linear);
       return rzChiSquared < 11.678f;
     }
-    float eta1 = alpaka::math::abs(acc, mds.anchorEta()[firstMDIndex]);
+    float eta1 = xtd::abs(mds.anchorEta()[firstMDIndex]);
     uint8_t bin_index = (eta1 > 2.5f) ? (25 - 1) : static_cast<unsigned int>(eta1 / 0.1f);
     float chi2_cuts[] = {63.0164, 49.1308, 57.8446, 71.1812, 64.1492, 45.2832, 78.2952, 82.1582, 60.5490,
                          80.5764, 62.4270, 35.7822, 18.0594, 15.3724, 5.5182,  10.1174, 12.8028, 7.4696,
@@ -309,9 +306,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return rzChiSquared < chi2_cuts[bin_index];
   };
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuadrupletDefaultAlgo(TAcc const& acc,
-                                                               ModulesConst modules,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runQuadrupletDefaultAlgo(ModulesConst modules,
                                                                MiniDoubletsConst mds,
                                                                SegmentsConst segments,
                                                                TripletsConst triplets,
@@ -369,8 +364,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     // only run dBeta selector for low/high pT to avoid removing displaced efficiency
     if (pt > 10 || pt < 1) {
-      if (not runQuintupletdBetaAlgoSelector(acc,
-                                             modules,
+      if (not runQuintupletdBetaAlgoSelector(modules,
                                              mds,
                                              segments,
                                              lowerModuleIndex1,
@@ -390,8 +384,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       dBeta = 0;
     }
 
-    if (not passT4RZConstraint(acc,
-                               modules,
+    if (not passT4RZConstraint(modules,
                                mds,
                                firstMDIndex,
                                secondMDIndex,
@@ -418,9 +411,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     const uint16_t lowerModuleIndices[] = {lowerModuleIndex1, lowerModuleIndex2, lowerModuleIndex3, lowerModuleIndex4};
 
-    computeSigmasForRegression(acc, modules, lowerModuleIndices, delta1, delta2, slopes, isFlat, Params_T4::kLayers);
-    regressionRadius = computeRadiusUsingRegression(acc,
-                                                    Params_T4::kLayers,
+    computeSigmasForRegression(modules, lowerModuleIndices, delta1, delta2, slopes, isFlat, Params_T4::kLayers);
+    regressionRadius = computeRadiusUsingRegression(Params_T4::kLayers,
                                                     xVec,
                                                     yVec,
                                                     delta1,
@@ -448,8 +440,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     bool nonAnchorisFlat[4];
     float nonAnchorRegressionG, nonAnchorRegressionF;
 
-    computeSigmasForRegression(acc,
-                               modules,
+    computeSigmasForRegression(modules,
                                lowerModuleIndices,
                                nonAnchorDelta1,
                                nonAnchorDelta2,
@@ -458,8 +449,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                Params_T4::kLayers,
                                false);
 
-    nonAnchorRegressionRadius = computeRadiusUsingRegression(acc,
-                                                             Params_T4::kLayers,
+    nonAnchorRegressionRadius = computeRadiusUsingRegression(Params_T4::kLayers,
                                                              nonAnchorxs,
                                                              nonAnchorys,
                                                              nonAnchorDelta1,
@@ -474,14 +464,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const uint16_t t4Lm[Params_T4::kLayers] = {
         lowerModuleIndex1, lowerModuleIndex2, lowerModuleIndex3, lowerModuleIndex4};
     const unsigned int t4Md[Params_T4::kLayers] = {firstMDIndex, secondMDIndex, thirdMDIndex, fourthMDIndex};
-    const auto t4Feat = computeDnnFeatures<Params_T4::kLayers, 0, 1, 3, 1>(
-        acc, modules, mds, mdOccupancy, tripletCountsByMD, t4Lm, t4Md);
+    const auto t4Feat =
+        computeDnnFeatures<Params_T4::kLayers, 0, 1, 3, 1>(modules, mds, mdOccupancy, tripletCountsByMD, t4Lm, t4Md);
     // Reject if an MD's second hit is 6 sigma or more off the T4 direction.
     if (t4Feat.mdDirMaxPull >= 6.f)
       return false;
 
-    bool inference = lst::t4dnn::runInference(acc,
-                                              mds,
+    bool inference = lst::t4dnn::runInference(mds,
                                               modules,
                                               firstMDIndex,
                                               secondMDIndex,
@@ -509,8 +498,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     if (!inference) {
       return false;
     }
-    nonAnchorChiSquared = computeChiSquared(acc,
-                                            Params_T4::kLayers,
+    nonAnchorChiSquared = computeChiSquared(Params_T4::kLayers,
                                             nonAnchorxs,
                                             nonAnchorys,
                                             nonAnchorDelta1,
@@ -567,8 +555,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     float pt = (innerRadius + outerRadius) * k2Rinv1GeVf;
 
-    bool success = runQuadrupletDefaultAlgo(acc,
-                                            modules,
+    bool success = runQuadrupletDefaultAlgo(modules,
                                             mds,
                                             segments,
                                             triplets,
@@ -646,7 +633,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                                          mdIndices[segIdx[innerTripletIndex][1]][1],
                                                          mdIndices[segIdx[outerTripletIndex][1]][1]};
           const auto t4Feat = computeDnnFeatures<Params_T4::kLayers, 0, 1, 3, 1>(
-              acc, modules, mds, mdOccupancy, tripletCountsByMD, t4Lm, t4Md);
+              modules, mds, mdOccupancy, tripletCountsByMD, t4Lm, t4Md);
           quadruplets.mdDirMeanW()[quadrupletIndex] = t4Feat.mdDirMeanW;
           quadruplets.mdDirMaxW()[quadrupletIndex] = t4Feat.mdDirMaxW;
           quadruplets.nT3OutMid()[quadrupletIndex] = t4Feat.nT3OutMid;
@@ -814,8 +801,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             float rzChiSquared, dBeta, nonAnchorChiSquared, regressionCenterX, regressionCenterY, regressionRadius,
                 nonAnchorRegressionRadius, chiSquared, promptScore, displacedScore, fakeScore;
 
-            const bool ok = runQuadrupletDefaultAlgo(acc,
-                                                     modules,
+            const bool ok = runQuadrupletDefaultAlgo(modules,
                                                      mds,
                                                      segments,
                                                      triplets,

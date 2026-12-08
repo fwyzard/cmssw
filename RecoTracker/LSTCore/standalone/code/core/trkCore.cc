@@ -1,3 +1,5 @@
+#include <xtd/xtd.h>
+
 #include "trkCore.h"
 #include <tuple>
 
@@ -511,8 +513,8 @@ std::tuple<std::vector<int>, std::vector<float>> matchedSimTrkIdxsAndFracs(
       matched_sim_trk_idxs.push_back(trkidx);
       matched_sim_trk_idxs_frac.push_back(percent_matched);
     }
-    maxHitMatchCount = std::max(maxHitMatchCount, *std::max_element(counts.begin(), counts.end()));
-    max_percent_matched = std::max(max_percent_matched, percent_matched);
+    maxHitMatchCount = xtd::max(maxHitMatchCount, *std::max_element(counts.begin(), counts.end()));
+    max_percent_matched = xtd::max(max_percent_matched, percent_matched);
   }
 
   // If pmatched is provided, set its value
@@ -569,7 +571,7 @@ int getDenomSimTrkType(int isimtrk,
     return 1;  // sim
   const float& pt = trk_sim_pt[isimtrk];
   const float& eta = trk_sim_eta[isimtrk];
-  if (pt < 1 or std::abs(eta) > 2.4)
+  if (pt < 1 or xtd::abs(eta) > 2.4)
     return 2;  // sim and charged
   const int& bunch = trk_sim_bunchCrossing[isimtrk];
   const int& event = trk_sim_event[isimtrk];
@@ -580,7 +582,7 @@ int getDenomSimTrkType(int isimtrk,
   const float& vtx_perp = sqrt(vtx_x * vtx_x + vtx_y * vtx_y);
   if (vtx_perp > 2.5)
     return 3;  // pt > 1 and abs(eta) < 2.4
-  if (std::abs(vtx_z) > 30)
+  if (xtd::abs(vtx_z) > 30)
     return 4;  // pt > 1 and abs(eta) < 2.4 and vtx < 2.5
   if (bunch != 0)
     return 5;  // pt > 1 and abs(eta) < 2.4 and vtx < 2.5 and vtx < 300
@@ -673,7 +675,7 @@ float drfracSimHitConsistentWithHelix(lst_math::Helix& helix,
   auto [x, y, z, r] = helix.point(t);
 
   // ( expected_r - simhit_r ) / expected_r
-  float drfrac = std::abs(helix.compareRadius(point)) / r;
+  float drfrac = xtd::abs(helix.compareRadius(point)) / r;
 
   return drfrac;
 }

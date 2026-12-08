@@ -1,6 +1,8 @@
 #ifndef RecoTracker_LSTCore_src_alpaka_NeuralNetwork_h
 #define RecoTracker_LSTCore_src_alpaka_NeuralNetwork_h
 
+#include <xtd/xtd.h>
+
 #include "FWCore/Utilities/interface/CMSUnrollLoop.h"
 #include "HeterogeneousCore/AlpakaMath/interface/deltaPhi.h"
 
@@ -16,13 +18,13 @@
 
 namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
-  template <int FEATURES, alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void softmax_activation(TAcc const& acc, float (&input)[FEATURES]) {
+  template <int FEATURES>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void softmax_activation(float (&input)[FEATURES]) {
     float sum = 0.f;
     // Compute exp and sum
     CMS_UNROLL_LOOP
     for (unsigned int i = 0; i < FEATURES; ++i) {
-      input[i] = alpaka::math::exp(acc, input[i]);
+      input[i] = xtd::exp(input[i]);
       sum += input[i];
     }
 
@@ -41,9 +43,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     }
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float sigmoid_activation(TAcc const& acc, const float x) {
-    const float e = alpaka::math::exp(acc, x);
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float sigmoid_activation(const float x) {
+    const float e = xtd::exp(x);
     return e / (e + 1.f);
   }
 
@@ -63,9 +64,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   namespace t3dnn {
-    template <alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(TAcc const& acc,
-                                                     MiniDoubletsConst mds,
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(MiniDoubletsConst mds,
                                                      const unsigned int mdIndex1,
                                                      const unsigned int mdIndex2,
                                                      const unsigned int mdIndex3,
@@ -77,17 +76,17 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       constexpr unsigned int kHiddenFeatures = 32;
 
       // Extract hit information
-      float eta1 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta
-      float eta2 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta
-      float eta3 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta
+      float eta1 = xtd::abs(mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta
+      float eta2 = xtd::abs(mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta
+      float eta3 = xtd::abs(mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta
 
       float phi1 = mds.anchorPhi()[mdIndex1];  // inner T3 anchor hit 1 phi
       float phi2 = mds.anchorPhi()[mdIndex2];  // inner T3 anchor hit 2 phi
       float phi3 = mds.anchorPhi()[mdIndex3];  // inner T3 anchor hit 3 phi
 
-      float z1 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z
-      float z2 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z
-      float z3 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z
+      float z1 = xtd::abs(mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z
+      float z2 = xtd::abs(mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z
+      float z3 = xtd::abs(mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z
 
       float r1 = mds.anchorRt()[mdIndex1];  // inner T3 anchor hit 1 r
       float r2 = mds.anchorRt()[mdIndex2];  // inner T3 anchor hit 2 r
@@ -95,23 +94,23 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       // Build input feature vector matching training order
       float x[kInputFeatures] = {
-          eta1 / dnn::t3dnn::kEta_norm,                   // First hit eta normalized
-          alpaka::math::abs(acc, phi1) / dnn::kPhi_norm,  // First hit phi normalized
-          z1 / dnn::t3dnn::kZ_max,                        // First hit z normalized
-          r1 / dnn::t3dnn::kR_max,                        // First hit r normalized
+          eta1 / dnn::t3dnn::kEta_norm,     // First hit eta normalized
+          xtd::abs(phi1) / dnn::kPhi_norm,  // First hit phi normalized
+          z1 / dnn::t3dnn::kZ_max,          // First hit z normalized
+          r1 / dnn::t3dnn::kR_max,          // First hit r normalized
 
-          eta2 - eta1,                                                   // Difference in eta between hit 2 and 1
-          cms::alpakatools::deltaPhi(acc, phi2, phi1) / dnn::kPhi_norm,  // Difference in phi between hit 2 and 1
-          (z2 - z1) / dnn::t3dnn::kZ_max,  // Difference in z between hit 2 and 1 normalized
-          (r2 - r1) / dnn::t3dnn::kR_max,  // Difference in r between hit 2 and 1 normalized
+          eta2 - eta1,                                              // Difference in eta between hit 2 and 1
+          cms::alpakatools::deltaPhi(phi2, phi1) / dnn::kPhi_norm,  // Difference in phi between hit 2 and 1
+          (z2 - z1) / dnn::t3dnn::kZ_max,                           // Difference in z between hit 2 and 1 normalized
+          (r2 - r1) / dnn::t3dnn::kR_max,                           // Difference in r between hit 2 and 1 normalized
 
-          eta3 - eta2,                                                   // Difference in eta between hit 3 and 2
-          cms::alpakatools::deltaPhi(acc, phi3, phi2) / dnn::kPhi_norm,  // Difference in phi between hit 3 and 2
-          (z3 - z2) / dnn::t3dnn::kZ_max,  // Difference in z between hit 3 and 2 normalized
-          (r3 - r2) / dnn::t3dnn::kR_max,  // Difference in r between hit 3 and 2 normalized
+          eta3 - eta2,                                              // Difference in eta between hit 3 and 2
+          cms::alpakatools::deltaPhi(phi3, phi2) / dnn::kPhi_norm,  // Difference in phi between hit 3 and 2
+          (z3 - z2) / dnn::t3dnn::kZ_max,                           // Difference in z between hit 3 and 2 normalized
+          (r3 - r2) / dnn::t3dnn::kR_max,                           // Difference in r between hit 3 and 2 normalized
 
-          alpaka::math::log10(acc, radius),  // T3's circle radius
-          betaIn                             // Beta angle of inner segment
+          xtd::log10(radius),  // T3's circle radius
+          betaIn               // Beta angle of inner segment
       };
 
       float x_1[kHiddenFeatures];  // Layer 1 output
@@ -128,7 +127,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       // Layer 3: Linear + Softmax
       linear_layer<kHiddenFeatures, dnn::t3dnn::kOutputFeatures>(
           x_2, output, dnn::t3dnn::wgtT_output_layer, dnn::t3dnn::bias_output_layer);
-      softmax_activation<dnn::t3dnn::kOutputFeatures>(acc, output);
+      softmax_activation<dnn::t3dnn::kOutputFeatures>(output);
 
       // Get pt and eta bin indices
       float t3_pt = radius * lst::k2Rinv1GeVf * 2;
@@ -142,9 +141,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
   namespace pt3dnn {
 
-    template <typename WP, alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(TAcc const& acc,
-                                                     const float rPhiChiSquared,
+    template <typename WP>
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(const float rPhiChiSquared,
                                                      const float tripletRadius,
                                                      const float pixelRadius,
                                                      const float pixRadiusError,
@@ -156,12 +154,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       constexpr unsigned int kHiddenFeatures = 32;
       constexpr unsigned int kOutputFeatures = 1;
       float x[kInputFeatures] = {
-          alpaka::math::log10(acc, rPhiChiSquared),
-          alpaka::math::log10(acc, tripletRadius),
-          alpaka::math::log10(acc, pixelRadius),
-          alpaka::math::log10(acc, pixRadiusError),
-          alpaka::math::log10(acc, rzChiSquared),
-          alpaka::math::abs(acc, pixelEta) / dnn::pt3dnn::kEta_norm,
+          xtd::log10(rPhiChiSquared),
+          xtd::log10(tripletRadius),
+          xtd::log10(pixelRadius),
+          xtd::log10(pixRadiusError),
+          xtd::log10(rzChiSquared),
+          xtd::abs(pixelEta) / dnn::pt3dnn::kEta_norm,
           static_cast<float>(moduleType3),
       };
 
@@ -177,11 +175,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       linear_layer<kHiddenFeatures, kOutputFeatures>(
           x2, x3, dnn::pt3dnn::wgtT_output_layer, dnn::pt3dnn::bias_output_layer);
-      float output = sigmoid_activation(acc, x3[0]);
+      float output = sigmoid_activation(x3[0]);
 
-      uint8_t bin_index = (alpaka::math::abs(acc, pixelEta) > 2.5f)
-                              ? (dnn::kEtaBins - 1)
-                              : static_cast<unsigned int>(alpaka::math::abs(acc, pixelEta) / dnn::kEtaSize);
+      uint8_t bin_index = (xtd::abs(pixelEta) > 2.5f) ? (dnn::kEtaBins - 1)
+                                                      : static_cast<unsigned int>(xtd::abs(pixelEta) / dnn::kEtaSize);
 
       if (pixelPt > 5.0f)
         return output > WP::wpHigh();
@@ -193,9 +190,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
   namespace t5dnn {
     // Fills the softmax outputs (fake, prompt, displaced); returns the creation decision.
-    template <alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(TAcc const& acc,
-                                                     MiniDoubletsConst mds,
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(MiniDoubletsConst mds,
                                                      const unsigned int mdIndex1,
                                                      const unsigned int mdIndex2,
                                                      const unsigned int mdIndex3,
@@ -215,11 +210,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       constexpr unsigned int kInputFeatures = 35;
       constexpr unsigned int kHiddenFeatures = 32;
 
-      float eta1 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta
-      float eta2 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta
-      float eta3 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta
-      float eta4 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex4]);  // outer T3 anchor hit 4 eta
-      float eta5 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex5]);  // outer T3 anchor hit 5 eta
+      float eta1 = xtd::abs(mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta
+      float eta2 = xtd::abs(mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta
+      float eta3 = xtd::abs(mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta
+      float eta4 = xtd::abs(mds.anchorEta()[mdIndex4]);  // outer T3 anchor hit 4 eta
+      float eta5 = xtd::abs(mds.anchorEta()[mdIndex5]);  // outer T3 anchor hit 5 eta
 
       float phi1 = mds.anchorPhi()[mdIndex1];  // inner T3 anchor hit 1 phi
       float phi2 = mds.anchorPhi()[mdIndex2];  // inner T3 anchor hit 2 phi
@@ -227,11 +222,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float phi4 = mds.anchorPhi()[mdIndex4];  // outer T3 anchor hit 4 phi
       float phi5 = mds.anchorPhi()[mdIndex5];  // outer T3 anchor hit 5 phi
 
-      float z1 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z
-      float z2 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z
-      float z3 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z
-      float z4 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex4]);  // outer T3 anchor hit 4 z
-      float z5 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex5]);  // outer T3 anchor hit 5 z
+      float z1 = xtd::abs(mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z
+      float z2 = xtd::abs(mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z
+      float z3 = xtd::abs(mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z
+      float z4 = xtd::abs(mds.anchorZ()[mdIndex4]);  // outer T3 anchor hit 4 z
+      float z5 = xtd::abs(mds.anchorZ()[mdIndex5]);  // outer T3 anchor hit 5 z
 
       float r1 = mds.anchorRt()[mdIndex1];  // inner T3 anchor hit 1 r
       float r2 = mds.anchorRt()[mdIndex2];  // inner T3 anchor hit 2 r
@@ -241,38 +236,34 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       // Build the input feature vector using pairwise differences after the first hit
       float x[kInputFeatures] = {
-          eta1 / dnn::t5dnn::kEta_norm,                   // inner T3: First hit eta normalized
-          alpaka::math::abs(acc, phi1) / dnn::kPhi_norm,  // inner T3: First hit phi normalized
-          z1 / dnn::t5dnn::kZ_max,                        // inner T3: First hit z normalized
-          r1 / dnn::t5dnn::kR_max,                        // inner T3: First hit r normalized
+          eta1 / dnn::t5dnn::kEta_norm,     // inner T3: First hit eta normalized
+          xtd::abs(phi1) / dnn::kPhi_norm,  // inner T3: First hit phi normalized
+          z1 / dnn::t5dnn::kZ_max,          // inner T3: First hit z normalized
+          r1 / dnn::t5dnn::kR_max,          // inner T3: First hit r normalized
 
-          eta2 - eta1,  // inner T3: Difference in eta between hit 2 and 1
-          cms::alpakatools::deltaPhi(acc, phi2, phi1) /
-              dnn::kPhi_norm,              // inner T3: Difference in phi between hit 2 and 1
+          eta2 - eta1,                                              // inner T3: Difference in eta between hit 2 and 1
+          cms::alpakatools::deltaPhi(phi2, phi1) / dnn::kPhi_norm,  // inner T3: Difference in phi between hit 2 and 1
           (z2 - z1) / dnn::t5dnn::kZ_max,  // inner T3: Difference in z between hit 2 and 1 normalized
           (r2 - r1) / dnn::t5dnn::kR_max,  // inner T3: Difference in r between hit 2 and 1 normalized
 
-          eta3 - eta2,  // inner T3: Difference in eta between hit 3 and 2
-          cms::alpakatools::deltaPhi(acc, phi3, phi2) /
-              dnn::kPhi_norm,              // inner T3: Difference in phi between hit 3 and 2
+          eta3 - eta2,                                              // inner T3: Difference in eta between hit 3 and 2
+          cms::alpakatools::deltaPhi(phi3, phi2) / dnn::kPhi_norm,  // inner T3: Difference in phi between hit 3 and 2
           (z3 - z2) / dnn::t5dnn::kZ_max,  // inner T3: Difference in z between hit 3 and 2 normalized
           (r3 - r2) / dnn::t5dnn::kR_max,  // inner T3: Difference in r between hit 3 and 2 normalized
 
-          eta4 - eta3,  // outer T3: Difference in eta between hit 4 and 3
-          cms::alpakatools::deltaPhi(acc, phi4, phi3) /
-              dnn::kPhi_norm,              // outer T3: Difference in phi between hit 4 and 3
+          eta4 - eta3,                                              // outer T3: Difference in eta between hit 4 and 3
+          cms::alpakatools::deltaPhi(phi4, phi3) / dnn::kPhi_norm,  // outer T3: Difference in phi between hit 4 and 3
           (z4 - z3) / dnn::t5dnn::kZ_max,  // outer T3: Difference in z between hit 4 and 3 normalized
           (r4 - r3) / dnn::t5dnn::kR_max,  // outer T3: Difference in r between hit 4 and 3 normalized
 
-          eta5 - eta4,  // outer T3: Difference in eta between hit 5 and 4
-          cms::alpakatools::deltaPhi(acc, phi5, phi4) /
-              dnn::kPhi_norm,              // outer T3: Difference in phi between hit 5 and 4
+          eta5 - eta4,                                              // outer T3: Difference in eta between hit 5 and 4
+          cms::alpakatools::deltaPhi(phi5, phi4) / dnn::kPhi_norm,  // outer T3: Difference in phi between hit 5 and 4
           (z5 - z4) / dnn::t5dnn::kZ_max,  // outer T3: Difference in z between hit 5 and 4 normalized
           (r5 - r4) / dnn::t5dnn::kR_max,  // outer T3: Difference in r between hit 5 and 4 normalized
 
-          alpaka::math::log10(acc, innerRadius),   // T5 inner radius
-          alpaka::math::log10(acc, bridgeRadius),  // T5 bridge radius
-          alpaka::math::log10(acc, outerRadius),   // T5 outer radius
+          xtd::log10(innerRadius),   // T5 inner radius
+          xtd::log10(bridgeRadius),  // T5 bridge radius
+          xtd::log10(outerRadius),   // T5 outer radius
 
           fakeScore1,    // inner T3 fake score
           promptScore1,  // inner T3 prompt score
@@ -282,10 +273,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
           dispScore2,    // outer T3 displaced score
           extra.mdDirMeanW,
           extra.mdDirMaxW,
-          alpaka::math::log10(acc, 1.f + extra.nT3OutMid),
-          alpaka::math::log10(acc, 1.f + extra.nT3OutFirst),
-          alpaka::math::log10(acc, 1.f + extra.nMDFirstMod),
-          alpaka::math::min(acc, alpaka::math::log10(acc, 1.f + extra.dcaXY), dnn::t5dnn::kLogDcaMax)};
+          xtd::log10(1.f + extra.nT3OutMid),
+          xtd::log10(1.f + extra.nT3OutFirst),
+          xtd::log10(1.f + extra.nMDFirstMod),
+          xtd::fmin(xtd::log10(1.f + extra.dcaXY), dnn::t5dnn::kLogDcaMax)};
 
       float x_1[kHiddenFeatures];
       float x_2[kHiddenFeatures];
@@ -296,7 +287,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       relu_activation<kHiddenFeatures>(x_2);
       linear_layer<kHiddenFeatures, dnn::t5dnn::kOutputFeatures>(
           x_2, output, dnn::t5dnn::wgtT_output_layer, dnn::t5dnn::bias_output_layer);
-      softmax_activation<dnn::t5dnn::kOutputFeatures>(acc, output);
+      softmax_activation<dnn::t5dnn::kOutputFeatures>(output);
 
       const uint8_t pt_index = (innerRadius * lst::k2Rinv1GeVf * 2 > 5.0f);
       const uint8_t bin_index = (eta1 > 2.5f) ? (dnn::kEtaBins - 1) : static_cast<unsigned int>(eta1 / dnn::kEtaSize);
@@ -305,9 +296,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }  // namespace t5dnn
 
   namespace t5embdnn {
-    template <alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE void runEmbed(TAcc const& acc,
-                                                 MiniDoubletsConst mds,
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE void runEmbed(MiniDoubletsConst mds,
                                                  unsigned int mdIndex1,
                                                  unsigned int mdIndex2,
                                                  unsigned int mdIndex3,
@@ -327,10 +316,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       constexpr unsigned int kHiddenFeatures = 32;
 
       float eta1 = mds.anchorEta()[mdIndex1];
-      float eta2 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex2]);
-      float eta3 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex3]);
-      float eta4 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex4]);
-      float eta5 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex5]);
+      float eta2 = xtd::abs(mds.anchorEta()[mdIndex2]);
+      float eta3 = xtd::abs(mds.anchorEta()[mdIndex3]);
+      float eta4 = xtd::abs(mds.anchorEta()[mdIndex4]);
+      float eta5 = xtd::abs(mds.anchorEta()[mdIndex5]);
 
       float phi1 = mds.anchorPhi()[mdIndex1];
       float phi2 = mds.anchorPhi()[mdIndex2];
@@ -338,11 +327,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float phi4 = mds.anchorPhi()[mdIndex4];
       float phi5 = mds.anchorPhi()[mdIndex5];
 
-      float z1 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex1]);
-      float z2 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex2]);
-      float z3 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex3]);
-      float z4 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex4]);
-      float z5 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex5]);
+      float z1 = xtd::abs(mds.anchorZ()[mdIndex1]);
+      float z2 = xtd::abs(mds.anchorZ()[mdIndex2]);
+      float z3 = xtd::abs(mds.anchorZ()[mdIndex3]);
+      float z4 = xtd::abs(mds.anchorZ()[mdIndex4]);
+      float z5 = xtd::abs(mds.anchorZ()[mdIndex5]);
 
       float r1 = mds.anchorRt()[mdIndex1];
       float r2 = mds.anchorRt()[mdIndex2];
@@ -351,28 +340,28 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float r5 = mds.anchorRt()[mdIndex5];
 
       float x[kInputFeatures] = {eta1 / dnn::t5dnn::kEta_norm,
-                                 alpaka::math::cos(acc, phi1),
-                                 alpaka::math::sin(acc, phi1),
+                                 xtd::cos(phi1),
+                                 xtd::sin(phi1),
                                  z1 / dnn::t5dnn::kZ_max,
                                  r1 / dnn::t5dnn::kR_max,
 
-                                 eta2 - alpaka::math::abs(acc, eta1),
-                                 cms::alpakatools::deltaPhi(acc, phi2, phi1),
+                                 eta2 - xtd::abs(eta1),
+                                 cms::alpakatools::deltaPhi(phi2, phi1),
                                  (z2 - z1) / dnn::t5dnn::kZ_max,
                                  (r2 - r1) / dnn::t5dnn::kR_max,
 
                                  eta3 - eta2,
-                                 cms::alpakatools::deltaPhi(acc, phi3, phi2),
+                                 cms::alpakatools::deltaPhi(phi3, phi2),
                                  (z3 - z2) / dnn::t5dnn::kZ_max,
                                  (r3 - r2) / dnn::t5dnn::kR_max,
 
                                  eta4 - eta3,
-                                 cms::alpakatools::deltaPhi(acc, phi4, phi3),
+                                 cms::alpakatools::deltaPhi(phi4, phi3),
                                  (z4 - z3) / dnn::t5dnn::kZ_max,
                                  (r4 - r3) / dnn::t5dnn::kR_max,
 
                                  eta5 - eta4,
-                                 cms::alpakatools::deltaPhi(acc, phi5, phi4),
+                                 cms::alpakatools::deltaPhi(phi5, phi4),
                                  (z5 - z4) / dnn::t5dnn::kZ_max,
                                  (r5 - r4) / dnn::t5dnn::kR_max,
 
@@ -402,9 +391,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }  // namespace t5embdnn
 
   namespace plsembdnn {
-    template <alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE void runEmbed(TAcc const& acc,
-                                                 const float eta,
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE void runEmbed(const float eta,
                                                  const float etaErr,
                                                  const float phi,
                                                  const float circleCenterX,
@@ -419,14 +406,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       float x[kInputFeatures] = {eta / dnn::plsembdnn::kEta_norm,
                                  etaErr / dnn::plsembdnn::kEtaErr_norm,
-                                 alpaka::math::cos(acc, phi),
-                                 alpaka::math::sin(acc, phi),
+                                 xtd::cos(phi),
+                                 xtd::sin(phi),
                                  1.0f / ptIn,
-                                 alpaka::math::log10(acc, ptErr),
+                                 xtd::log10(ptErr),
                                  isQuad ? 1.0f : 0.0f,
-                                 alpaka::math::log10(acc, alpaka::math::abs(acc, circleCenterX)),
-                                 alpaka::math::log10(acc, alpaka::math::abs(acc, circleCenterY)),
-                                 alpaka::math::log10(acc, circleRadius)};
+                                 xtd::log10(xtd::abs(circleCenterX)),
+                                 xtd::log10(xtd::abs(circleCenterY)),
+                                 xtd::log10(circleRadius)};
 
       float h1[kHiddenFeatures];
       float h2[kHiddenFeatures];
@@ -444,9 +431,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }  // namespace plsembdnn
 
   namespace t4dnn {
-    template <alpaka::concepts::Acc TAcc>
-    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(TAcc const& acc,
-                                                     MiniDoubletsConst mds,
+    ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runInference(MiniDoubletsConst mds,
                                                      ModulesConst modules,
                                                      const unsigned int mdIndex1,
                                                      const unsigned int mdIndex2,
@@ -475,20 +460,20 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       constexpr unsigned int khiddenFeatures = 32;
       constexpr unsigned int koutputFeatures = 3;
 
-      float eta1 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta (t3_0_eta)
-      float eta2 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta (t3_2_eta)
-      float eta3 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta (t3_4_eta)
-      float eta4 = alpaka::math::abs(acc, mds.anchorEta()[mdIndex4]);  // outer T3 anchor hit 4 eta (t3_2_eta)
+      float eta1 = xtd::abs(mds.anchorEta()[mdIndex1]);  // inner T3 anchor hit 1 eta (t3_0_eta)
+      float eta2 = xtd::abs(mds.anchorEta()[mdIndex2]);  // inner T3 anchor hit 2 eta (t3_2_eta)
+      float eta3 = xtd::abs(mds.anchorEta()[mdIndex3]);  // inner T3 anchor hit 3 eta (t3_4_eta)
+      float eta4 = xtd::abs(mds.anchorEta()[mdIndex4]);  // outer T3 anchor hit 4 eta (t3_2_eta)
 
       float phi1 = mds.anchorPhi()[mdIndex1];  // inner T3 anchor hit 1 phi
       float phi2 = mds.anchorPhi()[mdIndex2];  // inner T3 anchor hit 2 phi
       float phi3 = mds.anchorPhi()[mdIndex3];  // inner T3 anchor hit 3 phi
       float phi4 = mds.anchorPhi()[mdIndex4];  // outer T3 anchor hit 4 phi
 
-      float z1 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z (t3_0_z)
-      float z2 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z (t3_2_z)
-      float z3 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z (t3_4_z)
-      float z4 = alpaka::math::abs(acc, mds.anchorZ()[mdIndex4]);  // outer T3 anchor hit 4 z (t3_2_z)
+      float z1 = xtd::abs(mds.anchorZ()[mdIndex1]);  // inner T3 anchor hit 1 z (t3_0_z)
+      float z2 = xtd::abs(mds.anchorZ()[mdIndex2]);  // inner T3 anchor hit 2 z (t3_2_z)
+      float z3 = xtd::abs(mds.anchorZ()[mdIndex3]);  // inner T3 anchor hit 3 z (t3_4_z)
+      float z4 = xtd::abs(mds.anchorZ()[mdIndex4]);  // outer T3 anchor hit 4 z (t3_2_z)
 
       float r1 = mds.anchorRt()[mdIndex1];  // inner T3 anchor hit 1 r (t3_0_r)
       float r2 = mds.anchorRt()[mdIndex2];  // inner T3 anchor hit 2 r (t3_2_r)
@@ -497,26 +482,23 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
       // Build the input feature vector using pairwise differences after the first hit
       float x[kinputFeatures] = {
-          eta1 / dnn::t4dnn::kEta_norm,                   // inner T3: First hit eta normalized
-          alpaka::math::abs(acc, phi1) / dnn::kPhi_norm,  // inner T3: First hit phi normalized
-          z1 / dnn::t4dnn::kZ_max,                        // inner T3: First hit z normalized
-          r1 / dnn::t4dnn::kR_max,                        // inner T3: First hit r normalized
+          eta1 / dnn::t4dnn::kEta_norm,     // inner T3: First hit eta normalized
+          xtd::abs(phi1) / dnn::kPhi_norm,  // inner T3: First hit phi normalized
+          z1 / dnn::t4dnn::kZ_max,          // inner T3: First hit z normalized
+          r1 / dnn::t4dnn::kR_max,          // inner T3: First hit r normalized
 
-          eta2 - eta1,  // inner T3: Difference in eta between hit 2 and 1
-          cms::alpakatools::deltaPhi(acc, phi2, phi1) /
-              dnn::kPhi_norm,              // inner T3: Difference in phi between hit 2 and 1
+          eta2 - eta1,                                              // inner T3: Difference in eta between hit 2 and 1
+          cms::alpakatools::deltaPhi(phi2, phi1) / dnn::kPhi_norm,  // inner T3: Difference in phi between hit 2 and 1
           (z2 - z1) / dnn::t4dnn::kZ_max,  // inner T3: Difference in z between hit 2 and 1 normalized
           (r2 - r1) / dnn::t4dnn::kR_max,  // inner T3: Difference in r between hit 2 and 1 normalized
 
-          eta3 - eta2,  // inner T3: Difference in eta between hit 3 and 2
-          cms::alpakatools::deltaPhi(acc, phi3, phi2) /
-              dnn::kPhi_norm,              // inner T3: Difference in phi between hit 3 and 2
+          eta3 - eta2,                                              // inner T3: Difference in eta between hit 3 and 2
+          cms::alpakatools::deltaPhi(phi3, phi2) / dnn::kPhi_norm,  // inner T3: Difference in phi between hit 3 and 2
           (z3 - z2) / dnn::t4dnn::kZ_max,  // inner T3: Difference in z between hit 3 and 2 normalized
           (r3 - r2) / dnn::t4dnn::kR_max,  // inner T3: Difference in r between hit 3 and 2 normalized
 
-          eta4 - eta3,  // outer T3: Difference in eta between hit 4 and 3
-          cms::alpakatools::deltaPhi(acc, phi4, phi3) /
-              dnn::kPhi_norm,              // inner T3: Difference in phi between hit 4 and 3
+          eta4 - eta3,                                              // outer T3: Difference in eta between hit 4 and 3
+          cms::alpakatools::deltaPhi(phi4, phi3) / dnn::kPhi_norm,  // inner T3: Difference in phi between hit 4 and 3
           (z4 - z3) / dnn::t4dnn::kZ_max,  // outer T3: Difference in z between hit 4 and 3 normalized
           (r4 - r3) / dnn::t4dnn::kR_max,  // outer T3: Difference in r between hit 4 and 3 normalized
 
@@ -533,10 +515,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
           displacedScore2,
           extra.mdDirMeanW,
           extra.mdDirMaxW,
-          alpaka::math::log10(acc, 1.f + extra.nT3OutMid),
-          alpaka::math::log10(acc, 1.f + extra.nT3OutFirst),
-          alpaka::math::log10(acc, 1.f + extra.nMDFirstMod),
-          alpaka::math::min(acc, alpaka::math::log10(acc, 1.f + extra.dcaXY), dnn::t5dnn::kLogDcaMax)};
+          xtd::log10(1.f + extra.nT3OutMid),
+          xtd::log10(1.f + extra.nT3OutFirst),
+          xtd::log10(1.f + extra.nMDFirstMod),
+          xtd::fmin(xtd::log10(1.f + extra.dcaXY), dnn::t5dnn::kLogDcaMax)};
 
       float x_1[khiddenFeatures];  // Layer 1 output
       float x_2[khiddenFeatures];  // Layer 2 output
@@ -553,7 +535,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       // Layer 3: Linear + Softmax
       linear_layer<khiddenFeatures, koutputFeatures>(
           x_2, x_3, dnn::t4dnn::wgtT_output_layer, dnn::t4dnn::bias_output_layer);
-      softmax_activation<koutputFeatures>(acc, x_3);
+      softmax_activation<koutputFeatures>(x_3);
 
       // Get the bin index based on abs(eta) of first hit and t4_pt
       float t4_pt = (innerRadius + outerRadius) * lst::k2Rinv1GeVf;  //t4 pt is average

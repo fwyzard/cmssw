@@ -2,14 +2,14 @@
 #define RecoTracker_LSTCore_interface_Circle_h
 
 #include <tuple>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 
 namespace lst {
 
-  template <alpaka::concepts::Acc TAcc>
   ALPAKA_FN_ACC ALPAKA_FN_INLINE std::tuple<float, float, float> computeRadiusFromThreeAnchorHits(
-      TAcc const& acc, float x1, float y1, float x2, float y2, float x3, float y3) {
+      float x1, float y1, float x2, float y2, float x3, float y3) {
     float radius = 0.f;
 
     //first anchor hit - (x1,y1), second anchor hit - (x2,y2), third anchor hit - (x3, y3)
@@ -35,8 +35,7 @@ namespace lst {
 #endif
       radius = -1.f;
     } else
-      radius =
-          alpaka::math::sqrt(acc, regressionCenterX * regressionCenterX + regressionCenterY * regressionCenterY - c);
+      radius = xtd::sqrt(regressionCenterX * regressionCenterX + regressionCenterY * regressionCenterY - c);
 
     return std::make_tuple(radius, regressionCenterX, regressionCenterY);
   }

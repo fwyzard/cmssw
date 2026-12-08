@@ -3,6 +3,7 @@
 
 #include <limits>
 #include <type_traits>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "FWCore/Utilities/interface/isFinite.h"
@@ -41,9 +42,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     bool isGloballyInner;
   };
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void addMDToMemory(TAcc const& acc,
-                                                    MiniDoublets mds,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void addMDToMemory(MiniDoublets mds,
                                                     MiniDoubletsBuild mdsBuild,
                                                     HitsBaseConst hitsBase,
                                                     HitsExtendedConst hitsExtended,
@@ -98,11 +97,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     float const anchorX = hitsBase.xs()[anchorHitIndex];
     float const anchorY = hitsBase.ys()[anchorHitIndex];
     float const anchorZ = hitsBase.zs()[anchorHitIndex];
-    mds.anchorEta()[idx] =
-        ((anchorZ > 0) - (anchorZ < 0)) *
-        alpaka::math::acosh(acc,
-                            alpaka::math::sqrt(acc, anchorX * anchorX + anchorY * anchorY + anchorZ * anchorZ) /
-                                hitsExtended.rts()[anchorHitIndex]);
+    mds.anchorEta()[idx] = ((anchorZ > 0) - (anchorZ < 0)) *
+                           xtd::acosh(xtd::sqrt(anchorX * anchorX + anchorY * anchorY + anchorZ * anchorZ) /
+                                      hitsExtended.rts()[anchorHitIndex]);
 
     mds.outerX()[idx] = hitsBase.xs()[outerHitIndex];
     mds.outerY()[idx] = hitsBase.ys()[outerHitIndex];
@@ -115,18 +112,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       float const outerY = hitsBase.ys()[outerHitIndex];
       float const outerZ = hitsBase.zs()[outerHitIndex];
       mds.outerEta()[idx] =
-          ((outerZ > 0) - (outerZ < 0)) *
-          alpaka::math::acosh(acc,
-                              alpaka::math::sqrt(acc, outerX * outerX + outerY * outerY + outerZ * outerZ) /
-                                  hitsExtended.rts()[outerHitIndex]);
+          ((outerZ > 0) - (outerZ < 0)) * xtd::acosh(xtd::sqrt(outerX * outerX + outerY * outerY + outerZ * outerZ) /
+                                                     hitsExtended.rts()[outerHitIndex]);
     }
 #endif
   }
 
   // Overload for callers (Segment.h) that still pass ModulesConst + moduleIndex.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void addMDToMemory(TAcc const& acc,
-                                                    MiniDoublets mds,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void addMDToMemory(MiniDoublets mds,
                                                     MiniDoubletsBuild mdsBuild,
                                                     HitsBaseConst hitsBase,
                                                     HitsExtendedConst hitsExtended,
@@ -148,8 +141,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     mod.moduleType = modules.moduleType()[lowerModuleIdx];
     mod.moduleLayerType = modules.moduleLayerType()[lowerModuleIdx];
     mod.subdet = modules.subdets()[lowerModuleIdx];
-    addMDToMemory(acc,
-                  mds,
+    addMDToMemory(mds,
                   mdsBuild,
                   hitsBase,
                   hitsExtended,
@@ -209,10 +201,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     return moduleSeparation;
   }
 
-  template <alpaka::concepts::Acc TAcc>
   ALPAKA_FN_ACC ALPAKA_FN_INLINE float dPhiThreshold(
-      TAcc const& acc, float rt, ModuleMDData const& mod, const float ptCut, float dPhi = 0, float dz = 0) {
-    const float miniSlope = alpaka::math::asin(acc, alpaka::math::min(acc, rt * k2Rinv1GeVf / ptCut, kSinAlphaMax));
+      float rt, ModuleMDData const& mod, const float ptCut, float dPhi = 0, float dz = 0) {
+    const float miniSlope = xtd::asin(xtd::fmin(rt * k2Rinv1GeVf / ptCut, kSinAlphaMax));
 
     // Barrel flat: no tilt or luminous region correction
     if (mod.subdet == Barrel and mod.side == Center) {
@@ -220,18 +211,16 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     }
     // Barrel tilted
     else if (mod.subdet == Barrel) {
-      return miniSlope + alpaka::math::sqrt(acc, mod.miniMulsAndPVoff + mod.miniTilt2 * miniSlope * miniSlope);
+      return miniSlope + xtd::sqrt(mod.miniMulsAndPVoff + mod.miniTilt2 * miniSlope * miniSlope);
     }
     // Endcap: luminous region correction
     else {
-      const float miniLum = alpaka::math::abs(acc, dPhi * kDeltaZLum / dz);
-      return miniSlope + alpaka::math::sqrt(acc, mod.miniMulsAndPVoff + miniLum * miniLum);
+      const float miniLum = xtd::abs(dPhi * kDeltaZLum / dz);
+      return miniSlope + xtd::sqrt(mod.miniMulsAndPVoff + miniLum * miniLum);
     }
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_INLINE ALPAKA_FN_ACC void shiftStripHits(TAcc const& acc,
-                                                     ModuleMDData const& mod,
+  ALPAKA_FN_INLINE ALPAKA_FN_ACC void shiftStripHits(ModuleMDData const& mod,
                                                      float* shiftedCoords,
                                                      float xLower,
                                                      float yLower,
@@ -285,9 +274,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const bool isEndcap = (mod.subdet == Endcap);
 
     // Algebraic trig: sin(atan(r/z)) = r/hypot, cos(atan(r/z)) = |z|/hypot
-    const float hypot_rz = alpaka::math::sqrt(acc, rtp * rtp + zp * zp);
+    const float hypot_rz = xtd::sqrt(rtp * rtp + zp * zp);
     const float sinA = rtp / hypot_rz;
-    const float cosA = alpaka::math::abs(acc, zp) / hypot_rz;
+    const float cosA = xtd::abs(zp) / hypot_rz;
 
     // sin(A+B) via angle-addition identity; endcap: B=pi/2 so sin(A+pi/2)=cosA
     // The tilt module on the positive z-axis has negative drdz slope in r-z plane and vice versa
@@ -295,7 +284,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     if (isEndcap) {
       sinApB = cosA;
     } else {
-      const float inv_hypot_drdz = 1.f / alpaka::math::sqrt(acc, 1.f + mod.drdz * mod.drdz);
+      const float inv_hypot_drdz = 1.f / xtd::sqrt(1.f + mod.drdz * mod.drdz);
       sinApB = sinA * inv_hypot_drdz + cosA * mod.drdz * inv_hypot_drdz;
     }
 
@@ -312,8 +301,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     // Algebraic: sin(atan(slope)) = |slope|/sqrt(1+slope^2), cos(atan(slope)) = 1/sqrt(1+slope^2)
     const float slope = mod.slope;
     if (edm::isFinite(slope)) {
-      const float inv_hypot_slope = 1.f / alpaka::math::sqrt(acc, 1.f + slope * slope);
-      drprime_x = drprime * ((xp > 0.f) - (xp < 0.f)) * alpaka::math::abs(acc, slope) * inv_hypot_slope;
+      const float inv_hypot_slope = 1.f / xtd::sqrt(1.f + slope * slope);
+      drprime_x = drprime * ((xp > 0.f) - (xp < 0.f)) * xtd::abs(slope) * inv_hypot_slope;
       drprime_y = drprime * ((yp > 0.f) - (yp < 0.f)) * inv_hypot_slope;
     } else {
       drprime_x = drprime * ((xp > 0.f) - (xp < 0.f));
@@ -336,13 +325,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       yn = (xn - xa) * slope + ya;
     }
 
-    float absdzprime = alpaka::math::abs(acc, moduleSeparation * cosA / sinApB);
+    float absdzprime = xtd::abs(moduleSeparation * cosA / sinApB);
 
     float abszn;
     if (mod.moduleLayerType == Pixel) {
-      abszn = alpaka::math::abs(acc, zp) + absdzprime;
+      abszn = xtd::abs(zp) + absdzprime;
     } else {
-      abszn = alpaka::math::abs(acc, zp) - absdzprime;
+      abszn = xtd::abs(zp) - absdzprime;
     }
 
     float zn = abszn * ((zp > 0) ? 1 : -1);
@@ -352,9 +341,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     shiftedCoords[2] = zn;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgoBarrel(TAcc const& acc,
-                                                                      ModuleMDData const& mod,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgoBarrel(ModuleMDData const& mod,
                                                                       float& dz,
                                                                       float& dPhi,
                                                                       float& dPhiChange,
@@ -375,21 +362,21 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     dz = zLower - zUpper;
     const float dzCut = mod.moduleType == PS ? 2.f : 10.f;
     const float sign = ((dz > 0) - (dz < 0)) * ((zLower > 0) - (zLower < 0));
-    const float invertedcrossercut = (alpaka::math::abs(acc, dz) > 2) * sign;
+    const float invertedcrossercut = (xtd::abs(dz) > 2) * sign;
 
-    if ((alpaka::math::abs(acc, dz) >= dzCut) || (invertedcrossercut > 0)) {
+    if ((xtd::abs(dz) >= dzCut) || (invertedcrossercut > 0)) {
       return false;
     }
 
-    float miniCut = mod.moduleLayerType == Pixel ? dPhiThreshold(acc, rtLower, mod, ptCut)
-                                                 : dPhiThreshold(acc, rtUpper, mod, ptCut);
+    float miniCut =
+        mod.moduleLayerType == Pixel ? dPhiThreshold(rtLower, mod, ptCut) : dPhiThreshold(rtUpper, mod, ptCut);
 
     float x1, y1, x2, y2, r1sq, r2sq;
     float shiftedRt2 = 0.f;
 
     if (mod.isTilted) {
       float shiftedCoords[3];
-      shiftStripHits(acc, mod, shiftedCoords, xLower, yLower, zLower, rtLower, xUpper, yUpper, zUpper, rtUpper);
+      shiftStripHits(mod, shiftedCoords, xLower, yLower, zLower, rtLower, xUpper, yUpper, zUpper, rtUpper);
       float xn = shiftedCoords[0];
       float yn = shiftedCoords[1];
       shiftedRt2 = xn * xn + yn * yn;
@@ -431,42 +418,40 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     const float crossDPhi = x1 * y2 - x2 * y1;
     const float dotDPhi = x1 * x2 + y1 * y2;
     const float miniCutSq = miniCut * miniCut;
-    const float tanMiniCut = alpaka::math::sqrt(acc, miniCutSq / (1.f - (2.f / 3.f) * miniCutSq));
-    const float absCrossDPhi = alpaka::math::abs(acc, crossDPhi);
+    const float tanMiniCut = xtd::sqrt(miniCutSq / (1.f - (2.f / 3.f) * miniCutSq));
+    const float absCrossDPhi = xtd::abs(crossDPhi);
     if (dotDPhi <= 0.f || absCrossDPhi >= tanMiniCut * dotDPhi)
       return false;
 
-    const float rInnerSq = alpaka::math::min(acc, r1sq, r2sq);
+    const float rInnerSq = xtd::fmin(r1sq, r2sq);
     const float dotDPhiChange = dotDPhi - rInnerSq;
     if (dotDPhiChange <= 0.f || absCrossDPhi >= tanMiniCut * dotDPhiChange)
       return false;
 
     // Cut #2: dphi difference
     // Ref to original code: https://github.com/slava77/cms-tkph2-ntuple/blob/184d2325147e6930030d3d1f780136bc2dd29ce6/doubletAnalysis.C#L3085
-    dPhi = alpaka::math::atan2(acc, crossDPhi, dotDPhi);
-    noShiftedDphi = mod.isTilted ? cms::alpakatools::deltaPhi(acc, xLower, yLower, xUpper, yUpper) : dPhi;
+    dPhi = xtd::atan2(crossDPhi, dotDPhi);
+    noShiftedDphi = mod.isTilted ? cms::alpakatools::deltaPhi(xLower, yLower, xUpper, yUpper) : dPhi;
 
-    if (alpaka::math::abs(acc, dPhi) >= miniCut)
+    if (xtd::abs(dPhi) >= miniCut)
       return false;
 
     // Cut #3: The dphi change going from lower Hit to upper Hit
     // Ref to original code: https://github.com/slava77/cms-tkph2-ntuple/blob/184d2325147e6930030d3d1f780136bc2dd29ce6/doubletAnalysis.C#L3076
     // dPhiChange should be calculated so that the upper hit has higher rt.
     // The strip hit shifting should guarantee rt ordering, but we check explicitly for safety.
-    dPhiChange = alpaka::math::atan2(acc, (r1sq < r2sq) ? crossDPhi : -crossDPhi, dotDPhiChange);
+    dPhiChange = xtd::atan2((r1sq < r2sq) ? crossDPhi : -crossDPhi, dotDPhiChange);
     if (mod.isTilted) {
-      noShiftedDphiChange = rtLower < rtUpper ? deltaPhiChange(acc, xLower, yLower, xUpper, yUpper)
-                                              : deltaPhiChange(acc, xUpper, yUpper, xLower, yLower);
+      noShiftedDphiChange = rtLower < rtUpper ? deltaPhiChange(xLower, yLower, xUpper, yUpper)
+                                              : deltaPhiChange(xUpper, yUpper, xLower, yLower);
     } else {
       noShiftedDphiChange = dPhiChange;
     }
 
-    return alpaka::math::abs(acc, dPhiChange) < miniCut;
+    return xtd::abs(dPhiChange) < miniCut;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgoEndcap(TAcc const& acc,
-                                                                      ModuleMDData const& mod,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgoEndcap(ModuleMDData const& mod,
                                                                       float& drt,
                                                                       float& dPhi,
                                                                       float& dPhiChange,
@@ -491,20 +476,20 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     const float dzCut = 1.f;
 
-    if (alpaka::math::abs(acc, dz) >= dzCut) {
+    if (xtd::abs(dz) >= dzCut) {
       return false;
     }
     // Cut #2: drt cut. The drt difference can't be larger than 1cm. (max separation is 4mm for modules in the endcap)
     // Ref to original code: https://github.com/slava77/cms-tkph2-ntuple/blob/184d2325147e6930030d3d1f780136bc2dd29ce6/doubletAnalysis.C#L3100
     const float drtCut = mod.moduleType == PS ? 2.f : 10.f;
     drt = rtLower - rtUpper;
-    if (alpaka::math::abs(acc, drt) >= drtCut) {
+    if (xtd::abs(drt) >= drtCut) {
       return false;
     }
     float xn = 0, yn = 0, zn = 0;
 
     float shiftedCoords[3];
-    shiftStripHits(acc, mod, shiftedCoords, xLower, yLower, zLower, rtLower, xUpper, yUpper, zUpper, rtUpper);
+    shiftStripHits(mod, shiftedCoords, xLower, yLower, zLower, rtLower, xUpper, yUpper, zUpper, rtUpper);
 
     xn = shiftedCoords[0];
     yn = shiftedCoords[1];
@@ -547,7 +532,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       return false;
 
     // |dPhi| < pi/4 (since dotDPhi > 0, equivalent to |tan(dPhi)| < 1)
-    if (alpaka::math::abs(acc, crossDPhi) >= dotDPhi)
+    if (xtd::abs(crossDPhi) >= dotDPhi)
       return false;
 
     // dz needs to change if it is a PS module where the strip hits are shifted in order to properly account for the case when a tilted module falls under "endcap logic"
@@ -556,13 +541,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       dz = mod.moduleLayerType == Pixel ? zLower - zn : zUpper - zn;
     }
 
-    const float absDz = alpaka::math::abs(acc, dz);
-    const float tanDPhi = alpaka::math::abs(acc, crossDPhi) / dotDPhi;
+    const float absDz = xtd::abs(dz);
+    const float tanDPhi = xtd::abs(crossDPhi) / dotDPhi;
     const float miniLum = tanDPhi / absDz * kDeltaZLum;
 
     const float rt = mod.moduleLayerType == Pixel ? rtLower : rtUpper;
-    const float sdSlopeSin = alpaka::math::min(acc, rt * k2Rinv1GeVf / ptCut, kSinAlphaMax);
-    const float looseCutDPhi = sdSlopeSin + alpaka::math::sqrt(acc, mod.miniMulsAndPVoff + miniLum * miniLum);
+    const float sdSlopeSin = xtd::fmin(rt * k2Rinv1GeVf / ptCut, kSinAlphaMax);
+    const float looseCutDPhi = sdSlopeSin + xtd::sqrt(mod.miniMulsAndPVoff + miniLum * miniLum);
 
     // Algebraic dPhi pre-check: |sin(dPhi)| < looseCutDPhi.
     // looseCutDPhi = sdSlopeSin + sqrt(mulsAndPVoff + miniLum^2) >= sin(exact_cut)
@@ -577,7 +562,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     // dPhiChange pre-check: in endcap, dPhiChange = dPhi * (1+dzFrac)/dzFrac.
     // So |dPhiChange| >= cut implies |dPhi| >= cut * dzFrac/(1+dzFrac).
     // Padding looseCutDPhi with 0.5*s^3 gives an upper bound on the exact angle.
-    const float dzFrac = absDz / alpaka::math::abs(acc, zLower);
+    const float dzFrac = absDz / xtd::abs(zLower);
     const float looseCutDPhiChange =
         (looseCutDPhi + 0.5f * sdSlopeSin * sdSlopeSin * sdSlopeSin) * dzFrac / (1.f + dzFrac);
 
@@ -585,12 +570,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       return false;
 
     // Cut #3: dphi
-    dPhi = alpaka::math::atan2(acc, crossDPhi, dotDPhi);
+    dPhi = xtd::atan2(crossDPhi, dotDPhi);
 
-    float miniCut = mod.moduleLayerType == Pixel ? dPhiThreshold(acc, rtLower, mod, ptCut, dPhi, dz)
-                                                 : dPhiThreshold(acc, rtUpper, mod, ptCut, dPhi, dz);
+    float miniCut = mod.moduleLayerType == Pixel ? dPhiThreshold(rtLower, mod, ptCut, dPhi, dz)
+                                                 : dPhiThreshold(rtUpper, mod, ptCut, dPhi, dz);
 
-    if (alpaka::math::abs(acc, dPhi) >= miniCut) {
+    if (xtd::abs(dPhi) >= miniCut) {
       return false;
     }
 
@@ -599,15 +584,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
     // dzFrac already computed above for dPhiChange pre-check
     dPhiChange = dPhi / dzFrac * (1.f + dzFrac);
-    noShiftedDphi = cms::alpakatools::deltaPhi(acc, xLower, yLower, xUpper, yUpper);
+    noShiftedDphi = cms::alpakatools::deltaPhi(xLower, yLower, xUpper, yUpper);
     noShiftedDphichange = noShiftedDphi / dzFrac * (1.f + dzFrac);
 
-    return alpaka::math::abs(acc, dPhiChange) < miniCut;
+    return xtd::abs(dPhiChange) < miniCut;
   }
 
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgo(TAcc const& acc,
-                                                                ModuleMDData const& mod,
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE bool runMiniDoubletDefaultAlgo(ModuleMDData const& mod,
                                                                 float& dz,
                                                                 float& dPhi,
                                                                 float& dPhiChange,
@@ -632,8 +615,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       return false;
     }
     if (mod.subdet == Barrel) {
-      return runMiniDoubletDefaultAlgoBarrel(acc,
-                                             mod,
+      return runMiniDoubletDefaultAlgoBarrel(mod,
                                              dz,
                                              dPhi,
                                              dPhiChange,
@@ -652,8 +634,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                                              rtUpper,
                                              ptCut);
     } else {
-      return runMiniDoubletDefaultAlgoEndcap(acc,
-                                             mod,
+      return runMiniDoubletDefaultAlgoEndcap(mod,
                                              dz,
                                              dPhi,
                                              dPhiChange,
@@ -675,9 +656,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
   }
 
   // Hoist module-constant data once per module to avoid redundant SoA loads per hit pair.
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE ModuleMDData
-  loadModuleMDData(TAcc const& acc, ModulesConst modules, uint16_t lowerModuleIndex, const float ptCut) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE ModuleMDData loadModuleMDData(ModulesConst modules,
+                                                               uint16_t lowerModuleIndex,
+                                                               const float ptCut) {
     ModuleMDData mod;
     mod.lowerModuleIndex = lowerModuleIndex;
     mod.subdet = modules.subdets()[lowerModuleIndex];
@@ -697,7 +678,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
     mod.miniMuls = (mod.subdet == Barrel) ? kMiniMulsPtScaleBarrel[mod.iL] * 3.f / ptCut
                                           : kMiniMulsPtScaleEndcap[mod.iL] * 3.f / ptCut;
     mod.miniMulsAndPVoff = mod.miniMuls * mod.miniMuls + mod.miniPVoff * mod.miniPVoff;
-    mod.sqrtMiniMulsAndPVoff = alpaka::math::sqrt(acc, mod.miniMulsAndPVoff);
+    mod.sqrtMiniMulsAndPVoff = xtd::sqrt(mod.miniMulsAndPVoff);
 
     if (mod.isTilted) {
       float drdzThresh;
@@ -740,7 +721,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         unsigned int upHitArrayIndex = hitsRanges.hitRangesUpper()[lowerModuleIndex];
         unsigned int loHitArrayIndex = hitsRanges.hitRangesLower()[lowerModuleIndex];
 
-        ModuleMDData mod = loadModuleMDData(acc, modules, lowerModuleIndex, ptCut);
+        ModuleMDData mod = loadModuleMDData(modules, lowerModuleIndex, ptCut);
 
         for (int lowerHitIndex : cms::alpakatools::uniform_elements_x(acc, nLowerHits)) {
           unsigned int lowerHitArrayIndex = loHitArrayIndex + lowerHitIndex;
@@ -771,8 +752,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             uint16_t clustSizeUpper = hitsBase.clustsize()[upperHitArrayIndex];
 
             float dz, dphi, dphichange, shiftedX, shiftedY, shiftedZ, noShiftedDphi, noShiftedDphiChange;
-            bool success = runMiniDoubletDefaultAlgo(acc,
-                                                     mod,
+            bool success = runMiniDoubletDefaultAlgo(mod,
                                                      dz,
                                                      dphi,
                                                      dphichange,
@@ -807,8 +787,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                   alpaka::atomicAdd(acc, &mdsOccupancy.nMDs()[lowerModuleIndex], 1u, alpaka::hierarchy::Threads{});
               unsigned int mdIndex = ranges.miniDoubletModuleIndices()[lowerModuleIndex] + mdModuleIndex;
 
-              addMDToMemory(acc,
-                            mds,
+              addMDToMemory(mds,
                             mdsBuild,
                             hitsBase,
                             hitsExtended,
@@ -849,7 +828,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
         unsigned int upHitArrayIndex = hitsRanges.hitRangesUpper()[lowerModuleIndex];
         unsigned int loHitArrayIndex = hitsRanges.hitRangesLower()[lowerModuleIndex];
 
-        ModuleMDData mod = loadModuleMDData(acc, modules, lowerModuleIndex, ptCut);
+        ModuleMDData mod = loadModuleMDData(modules, lowerModuleIndex, ptCut);
 
         for (int lowerHitIndex : cms::alpakatools::uniform_elements_x(acc, nLowerHits)) {
           unsigned int lowerHitArrayIndex = loHitArrayIndex + lowerHitIndex;
@@ -870,8 +849,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             uint16_t clustSizeUpper = hitsBase.clustsize()[upperHitArrayIndex];
 
             float dz, dphi, dphichange, shiftedX, shiftedY, shiftedZ, noShiftedDphi, noShiftedDphiChange;
-            bool success = runMiniDoubletDefaultAlgo(acc,
-                                                     mod,
+            bool success = runMiniDoubletDefaultAlgo(mod,
                                                      dz,
                                                      dphi,
                                                      dphichange,

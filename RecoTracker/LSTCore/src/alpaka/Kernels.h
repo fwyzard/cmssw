@@ -2,6 +2,7 @@
 #define RecoTracker_LSTCore_src_alpaka_Kernels_h
 
 #include <bit>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "FWCore/Utilities/interface/CMSUnrollLoop.h"
@@ -213,13 +214,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
             float eta2 = __H2F(quintuplets.eta()[jx]);
             float phi2 = __H2F(quintuplets.phi()[jx]);
-            float dEta = alpaka::math::abs(acc, eta1 - eta2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+            float dEta = xtd::abs(eta1 - eta2);
+            float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
             if (dEta > 0.1f)
               continue;
 
-            if (alpaka::math::abs(acc, dPhi) > 0.1f)
+            if (xtd::abs(dPhi) > 0.1f)
               continue;
 
             int nMatched = checkHitsT5(ix, jx, quintuplets);
@@ -341,11 +342,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
       auto testT5 = [&](unsigned int testT5Index) {
         // Per-T5 eta/phi window.
         const float candidateEta = __H2F(quintuplets.eta()[testT5Index]);
-        if (alpaka::math::abs(acc, baseEta - candidateEta) > 0.1f)
+        if (xtd::abs(baseEta - candidateEta) > 0.1f)
           return;
 
         const float candidatePhi = __H2F(quintuplets.phi()[testT5Index]);
-        if (alpaka::math::abs(acc, cms::alpakatools::deltaPhi(acc, basePhi, candidatePhi)) > 0.1f)
+        if (xtd::abs(cms::alpakatools::deltaPhi(basePhi, candidatePhi)) > 0.1f)
           return;
 
         // Embedding distance against hoisted refEmbed.
@@ -538,13 +539,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
                 continue;
 
               const float eta2 = __H2F(quintuplets.eta()[jx]);
-              const float dEta = alpaka::math::abs(acc, eta1 - eta2);
+              const float dEta = xtd::abs(eta1 - eta2);
               if (dEta > 0.1f)
                 continue;
 
               const float phi2 = __H2F(quintuplets.phi()[jx]);
-              const float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
-              if (alpaka::math::abs(acc, dPhi) > 0.1f)
+              const float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
+              if (xtd::abs(dPhi) > 0.1f)
                 continue;
 
               const int nMatched = checkHitsT5(ix, jx, quintuplets);
@@ -598,13 +599,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
             const float eta2 = __H2F(quadruplets.eta()[jx]);
             const float phi2 = __H2F(quadruplets.phi()[jx]);
-            float dEta = alpaka::math::abs(acc, eta1 - eta2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+            float dEta = xtd::abs(eta1 - eta2);
+            float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
             if (dEta > 0.1f)
               continue;
 
-            if (alpaka::math::abs(acc, dPhi) > 0.1f)
+            if (xtd::abs(dPhi) > 0.1f)
               continue;
 
             const float score2 = quadruplets.displacedScore()[jx];
@@ -650,13 +651,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
 
           const float eta2 = __H2F(quadruplets.eta()[ix]);
           const float phi2 = __H2F(quadruplets.phi()[ix]);
-          float dEta = alpaka::math::abs(acc, eta1 - eta2);
-          float dPhi = cms::alpakatools::deltaPhi(acc, phi1, phi2);
+          float dEta = xtd::abs(eta1 - eta2);
+          float dPhi = cms::alpakatools::deltaPhi(phi1, phi2);
 
           if (dEta > 0.1f)
             continue;
 
-          if (alpaka::math::abs(acc, dPhi) > 0.1f)
+          if (xtd::abs(dPhi) > 0.1f)
             continue;
 
           const float score2 = quadruplets.displacedScore()[ix];
@@ -723,11 +724,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             continue;
 
           float eta2 = __H2F(pixelQuintuplets.eta()[jx]);
-          if (alpaka::math::abs(acc, eta1 - eta2) > 0.2f)
+          if (xtd::abs(eta1 - eta2) > 0.2f)
             continue;
 
           float phi2 = __H2F(pixelQuintuplets.phi()[jx]);
-          if (alpaka::math::abs(acc, cms::alpakatools::deltaPhi(acc, phi1, phi2)) > 0.2f)
+          if (xtd::abs(cms::alpakatools::deltaPhi(phi1, phi2)) > 0.2f)
             continue;
 
           int nMatched = checkHitspT5(ix, jx, mds, segments, quintuplets, pixelQuintuplets);
@@ -793,7 +794,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
           float eta_pix2 = pixelSeeds.eta()[jx];
           float phi_pix2 = pixelSeeds.phi()[jx];
 
-          if (alpaka::math::abs(acc, eta_pix2 - eta_pix1) > 0.1f)
+          if (xtd::abs(eta_pix2 - eta_pix1) > 0.1f)
             continue;
 
           if (secondpass && (!pixelSeeds.isQuad()[jx] || (pixelSegments.isDup()[jx] & 1)))
@@ -837,8 +838,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::lst {
             rmPixelSegmentFromMemory(pixelSegments, idxToRemove, secondpass);
           }
           if (secondpass) {
-            float dEta = alpaka::math::abs(acc, eta_pix1 - eta_pix2);
-            float dPhi = cms::alpakatools::deltaPhi(acc, phi_pix1, phi_pix2);
+            float dEta = xtd::abs(eta_pix1 - eta_pix2);
+            float dPhi = cms::alpakatools::deltaPhi(phi_pix1, phi_pix2);
 
             float dR2 = dEta * dEta + dPhi * dPhi;
             if ((npMatched >= 1) || (dR2 < 1e-5f)) {
