@@ -1,4 +1,5 @@
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/TrackSoA/interface/alpaka/TrackUtilities.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
@@ -58,7 +59,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             continue;
 
           // clamp pT to the pTmax
-          pt = std::min<float>(pt, ptMax);
+          pt = xtd::min<float>(pt, ptMax);
 
           // load the track data into the workspace
           auto it = alpaka::atomicAdd(acc, &ws.ntrks(), 1u, alpaka::hierarchy::Blocks{});

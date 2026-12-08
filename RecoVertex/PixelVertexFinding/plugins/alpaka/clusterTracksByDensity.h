@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/VertexSoA/interface/ZVertexSoA.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/HistoContainer.h"
@@ -82,8 +83,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::vertexFinder {
       // Equivalent of iz = std::clamp(iz, INT8_MIN, INT8_MAX)
       // which doesn't compile with gcc14 due to reference to __glibcxx_assert
       // See https://github.com/llvm/llvm-project/issues/95183
-      int tmp_max = alpaka::math::max(acc, iz, INT8_MIN);
-      iz = alpaka::math::min(acc, tmp_max, INT8_MAX);
+      int tmp_max = xtd::max(iz, INT8_MIN);
+      iz = xtd::min(tmp_max, INT8_MAX);
       ALPAKA_ASSERT_ACC(iz - INT8_MIN >= 0);
       ALPAKA_ASSERT_ACC(iz - INT8_MIN < 256);
       izt[i] = iz - INT8_MIN;
@@ -107,10 +108,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::vertexFinder {
     for (auto i : cms::alpakatools::uniform_elements(acc, nt)) {
       if (ezt2[i] > errmax2)
         continue;
-      cms::alpakatools::forEachInBins(acc, hist, izt[i], 1, [&](uint32_t j) {
+      cms::alpakatools::forEachInBins(hist, izt[i], 1, [&](uint32_t j) {
         if (i == j)
           return;
-        auto dist = alpaka::math::abs(acc, zt[i] - zt[j]);
+        auto dist = xtd::abs(zt[i] - zt[j]);
         if (dist > eps)
           return;
         if (dist * dist > chi2max * (ezt2[i] + ezt2[j]))
@@ -123,12 +124,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::vertexFinder {
     // find closest above me .... (we ignore the possibility of two j at same distance from i)
     for (auto i : cms::alpakatools::uniform_elements(acc, nt)) {
       float mdist = eps;
-      cms::alpakatools::forEachInBins(acc, hist, izt[i], 1, [&](uint32_t j) {
+      cms::alpakatools::forEachInBins(hist, izt[i], 1, [&](uint32_t j) {
         if (nn[j] < nn[i])
           return;
         if (nn[j] == nn[i] && zt[j] >= zt[i])
           return;  // if equal use natural order...
-        auto dist = alpaka::math::abs(acc, zt[i] - zt[j]);
+        auto dist = xtd::abs(zt[i] - zt[j]);
         if (dist > mdist)
           return;
         if (dist * dist > chi2max * (ezt2[i] + ezt2[j]))
@@ -170,12 +171,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::vertexFinder {
     for (auto i : cms::alpakatools::uniform_elements(acc, nt)) {
       auto minJ = i;
       auto mdist = eps;
-      cms::alpakatools::forEachInBins(acc, hist, izt[i], 1, [&](uint32_t j) {
+      cms::alpakatools::forEachInBins(hist, izt[i], 1, [&](uint32_t j) {
         if (nn[j] < nn[i])
           return;
         if (nn[j] == nn[i] && zt[j] >= zt[i])
           return;  // if equal use natural order...
-        auto dist = alpaka::math::abs(acc, zt[i] - zt[j]);
+        auto dist = xtd::abs(zt[i] - zt[j]);
         if (dist > mdist)
           return;
         if (dist * dist > chi2max * (ezt2[i] + ezt2[j]))
