@@ -1,6 +1,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/EgammaReco/interface/alpaka/ElectronSeedDeviceCollection.h"
 #include "DataFormats/EgammaReco/interface/alpaka/SuperClusterDeviceCollection.h"
@@ -23,26 +24,24 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
   using namespace cms::alpakatools;
 
-  template <typename TAcc, typename T>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE T getZVtxFromExtrapolation(TAcc const& acc,
-                                                            const egamma::math::Phys3DVector<T>& primeVtxPos,
+  template <typename T>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE T getZVtxFromExtrapolation(const egamma::math::Phys3DVector<T>& primeVtxPos,
                                                             const egamma::math::Phys3DVector<T>& hitPos,
                                                             const egamma::math::Phys3DVector<T>& candPos) {
     auto sq = [](T x) { return x * x; };
 
     auto calRDiff2 = [sq](const auto& p1, const auto& p2) { return sq(p2[0] - p1[0]) + sq(p2[1] - p1[1]); };
-    const T r1Diff = alpaka::math::sqrt(acc, calRDiff2(primeVtxPos, hitPos));
-    const T r2Diff = alpaka::math::sqrt(acc, calRDiff2(hitPos, candPos));
+    const T r1Diff = xtd::sqrt(calRDiff2(primeVtxPos, hitPos));
+    const T r2Diff = xtd::sqrt(calRDiff2(hitPos, candPos));
     ALPAKA_ASSERT_ACC(r2Diff > T(0));
 
     T zvtx = hitPos[2] - r1Diff * (candPos[2] - hitPos[2]) / r2Diff;
     return zvtx;
   }
 
-  template <typename TAcc, typename T>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE T
-  getCutValue(TAcc const& acc, const T et, const T highEt, const T highEtThres, const T lowEtGrad) {
-    return highEt + alpaka::math::min(acc, static_cast<T>(0.), et - highEtThres) * lowEtGrad;
+  template <typename T>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE T getCutValue(const T et, const T highEt, const T highEtThres, const T lowEtGrad) {
+    return highEt + xtd::fmin(static_cast<T>(0.), et - highEtThres) * lowEtGrad;
   }
 
   //--- Metric to define the best matching SC per seed, based on the matching variables normalised to their cut values
@@ -68,9 +67,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                sc.scSeedTheta(),
                sc.scR(),
                sc.scPhi());
-        float x = sc.scR() * alpaka::math::sin(acc, sc.scSeedTheta()) * alpaka::math::cos(acc, sc.scPhi());
-        float y = sc.scR() * alpaka::math::sin(acc, sc.scSeedTheta()) * alpaka::math::sin(acc, sc.scPhi());
-        float z = sc.scR() * alpaka::math::cos(acc, sc.scSeedTheta());
+        float x = sc.scR() * xtd::sin(sc.scSeedTheta()) * xtd::cos(sc.scPhi());
+        float y = sc.scR() * xtd::sin(sc.scSeedTheta()) * xtd::sin(sc.scPhi());
+        float z = sc.scR() * xtd::cos(sc.scSeedTheta());
         printf("x: %lf,  y: %lf,  z %lf ", x, y, z);
         Vec3d position{x, y, z};
         printf("  Value of perp2 %lf \n", x * x + y * y);
@@ -166,13 +165,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         Vec3d surf2Rotation(eleSeed.surf1Rot().x(), eleSeed.surf1Rot().y(), eleSeed.surf1Rot().z());
 
         for (int j = 0; j < sizeSCs; ++j) {
-          const double x = viewSCs[j].scR() * alpaka::math::sin(acc, viewSCs[j].scSeedTheta()) *
-                           alpaka::math::cos(acc, viewSCs[j].scPhi());
-          const double y = viewSCs[j].scR() * alpaka::math::sin(acc, viewSCs[j].scSeedTheta()) *
-                           alpaka::math::sin(acc, viewSCs[j].scPhi());
-          const double z = viewSCs[j].scR() * alpaka::math::cos(acc, viewSCs[j].scSeedTheta());
+          const double x = viewSCs[j].scR() * xtd::sin(viewSCs[j].scSeedTheta()) * xtd::cos(viewSCs[j].scPhi());
+          const double y = viewSCs[j].scR() * xtd::sin(viewSCs[j].scSeedTheta()) * xtd::sin(viewSCs[j].scPhi());
+          const double z = viewSCs[j].scR() * xtd::cos(viewSCs[j].scSeedTheta());
 
-          const float et = viewSCs[j].scEnergy() * alpaka::math::sin(acc, viewSCs[j].scSeedTheta());
+          const float et = viewSCs[j].scEnergy() * xtd::sin(viewSCs[j].scSeedTheta());
           const float e = viewSCs[j].scEnergy();
 
           Vec3d positionSC(x, y, z);
@@ -191,7 +188,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                                       0.5 * (positionSC[2] + surfPosition[2])))
                                           : portableParabolicMagneticField::magneticFieldAtPoint(positionSC);
 
-            auto newfreeTS = egamma::ftsFromVertexToPoint(acc, positionSC, vertex, e, charge, bFieldFirst);
+            auto newfreeTS = egamma::ftsFromVertexToPoint(positionSC, vertex, e, charge, bFieldFirst);
 
             const Vec3d position(newfreeTS.get_position());
             const Vec3d momentum(newfreeTS.get_momentum());
@@ -202,7 +199,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             Vec3d propagatedPos;
             Vec3d propagatedMom;
 
-            double rho = (c * bFieldFirst) / momentum.rho(acc);
+            double rho = (c * bFieldFirst) / momentum.rho();
 
             // Select propagator by detector ID: BPix -> barrel crossing, FPIX -> forward crossing
             egamma::Plane<typename Vec3d::value_type> plane(surfPosition, surfRotation);
@@ -219,27 +216,26 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                   propagatedMom,
                   s);
             } else {
-              propagators::helixForwardPlaneCrossing<TAcc, propagators::PropagationDirection::oppositeToMomentum>(
-                  acc, position, momentum, rho, plane, s, propagatedPos, propagatedMom, theSolExists);
+              propagators::helixForwardPlaneCrossing<propagators::PropagationDirection::oppositeToMomentum>(
+                  position, momentum, rho, plane, s, propagatedPos, propagatedMom, theSolExists);
             }
 
             if (!theSolExists)
               continue;
 
-            propagatedMom *= momentum.r(acc) / propagatedMom.r(acc);
+            propagatedMom *= momentum.r() / propagatedMom.r();
 
             egamma::EleRelPointPairPortable<typename Vec3d::value_type> pair(hitPosition, propagatedPos, vertex);
 
-            const float dPhiMax = getCutValue(acc, et, 0.05f, 20.f, -0.002f);
-            const float dRZMax = getCutValue(acc, et, 9999.f, 0.f, 0.f);
-            const float dRZ = eleSeed.hit0detectorID() != 1 ? pair.dPerp(acc) : pair.dZ();
-            const float dPhi = pair.dPhi(acc);
+            const float dPhiMax = getCutValue(et, 0.05f, 20.f, -0.002f);
+            const float dRZMax = getCutValue(et, 9999.f, 0.f, 0.f);
+            const float dRZ = eleSeed.hit0detectorID() != 1 ? pair.dPerp() : pair.dZ();
+            const float dPhi = pair.dPhi();
 
-            if ((dPhiMax >= 0 && alpaka::math::abs(acc, dPhi) > dPhiMax) ||
-                (dRZMax >= 0 && alpaka::math::abs(acc, dRZ) > dRZMax))
+            if ((dPhiMax >= 0 && xtd::abs(dPhi) > dPhiMax) || (dRZMax >= 0 && xtd::abs(dRZ) > dRZMax))
               continue;
 
-            const double zVertex = getZVtxFromExtrapolation(acc, vertex, hitPosition, positionSC);
+            const double zVertex = getZVtxFromExtrapolation(vertex, hitPosition, positionSC);
             Vec3d vertexUpdated(vertex[0], vertex[1], zVertex);
 
             // --- Second hit ---
@@ -247,12 +243,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               continue;
 
             const float bFieldHit0 = portableParabolicMagneticField::magneticFieldAtPoint(hitPosition);
-            auto firstMatchFreeTraj =
-                egamma::ftsFromVertexToPoint(acc, hitPosition, vertexUpdated, e, charge, bFieldHit0);
+            auto firstMatchFreeTraj = egamma::ftsFromVertexToPoint(hitPosition, vertexUpdated, e, charge, bFieldHit0);
             Vec3d position2(firstMatchFreeTraj.get_position());
             Vec3d momentum2(firstMatchFreeTraj.get_momentum());
 
-            rho = (c * bFieldHit0) / momentum2.rho(acc);
+            rho = (c * bFieldHit0) / momentum2.rho();
 
             theSolExists = false;
             propagatedPos.zero();
@@ -272,25 +267,24 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                   propagatedMom,
                   s);
             } else {
-              propagators::helixForwardPlaneCrossing<TAcc, propagators::PropagationDirection::alongMomentum>(
-                  acc, position2, momentum2, rho, plane2, s, propagatedPos, propagatedMom, theSolExists);
+              propagators::helixForwardPlaneCrossing<propagators::PropagationDirection::alongMomentum>(
+                  position2, momentum2, rho, plane2, s, propagatedPos, propagatedMom, theSolExists);
             }
 
             if (!theSolExists)
               continue;
 
-            propagatedMom *= momentum2.r(acc) / propagatedMom.r(acc);
+            propagatedMom *= momentum2.r() / propagatedMom.r();
 
             egamma::EleRelPointPairPortable<typename Vec3d::value_type> pair2(
                 hit2Position, propagatedPos, vertexUpdated);
 
-            const float dPhiMax2 = getCutValue(acc, et, 0.003f, 0.f, 0.f);
-            const float dRZMax2 = getCutValue(acc, et, 0.05f, 30.f, -0.002f);
-            const float dRZ2 = eleSeed.hit1detectorID() != 1 ? pair2.dPerp(acc) : pair2.dZ();
-            const float dPhi2 = pair2.dPhi(acc);
+            const float dPhiMax2 = getCutValue(et, 0.003f, 0.f, 0.f);
+            const float dRZMax2 = getCutValue(et, 0.05f, 30.f, -0.002f);
+            const float dRZ2 = eleSeed.hit1detectorID() != 1 ? pair2.dPerp() : pair2.dZ();
+            const float dPhi2 = pair2.dPhi();
 
-            if ((dPhiMax2 >= 0 && alpaka::math::abs(acc, dPhi2) > dPhiMax2) ||
-                (dRZMax2 >= 0 && alpaka::math::abs(acc, dRZ2) > dRZMax2))
+            if ((dPhiMax2 >= 0 && xtd::abs(dPhi2) > dPhiMax2) || (dRZMax2 >= 0 && xtd::abs(dRZ2) > dRZMax2))
               continue;
 
             float score = normalisedSq(dPhi, dPhiMax) + normalisedSq(dPhi2, dPhiMax2) + normalisedSq(dRZ2, dRZMax2);
@@ -321,8 +315,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                     propagatedMom3,
                     s3);
               } else {
-                propagators::helixForwardPlaneCrossing<TAcc, propagators::PropagationDirection::alongMomentum>(
-                    acc, position2, momentum2, rho, plane3, s3, propagatedPos3, propagatedMom3, thirdSolExists);
+                propagators::helixForwardPlaneCrossing<propagators::PropagationDirection::alongMomentum>(
+                    position2, momentum2, rho, plane3, s3, propagatedPos3, propagatedMom3, thirdSolExists);
               }
 
               if (!thirdSolExists)
@@ -331,19 +325,18 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               egamma::EleRelPointPairPortable<typename Vec3d::value_type> pair3(
                   hit3Position, propagatedPos3, vertexUpdated);
 
-              const float dPhiMax3 = getCutValue(acc, et, 0.003f, 0.f, 0.f);
-              const float dRZMax3 = getCutValue(acc, et, 0.05f, 30.f, -0.002f);
-              dRZ3 = eleSeed.hit2detectorID() != 1 ? pair3.dPerp(acc) : pair3.dZ();
-              dPhi3 = pair3.dPhi(acc);
+              const float dPhiMax3 = getCutValue(et, 0.003f, 0.f, 0.f);
+              const float dRZMax3 = getCutValue(et, 0.05f, 30.f, -0.002f);
+              dRZ3 = eleSeed.hit2detectorID() != 1 ? pair3.dPerp() : pair3.dZ();
+              dPhi3 = pair3.dPhi();
 
-              if ((dPhiMax3 >= 0 && alpaka::math::abs(acc, dPhi3) > dPhiMax3) ||
-                  (dRZMax3 >= 0 && alpaka::math::abs(acc, dRZ3) > dRZMax3))
+              if ((dPhiMax3 >= 0 && xtd::abs(dPhi3) > dPhiMax3) || (dRZMax3 >= 0 && xtd::abs(dRZ3) > dRZMax3))
                 continue;
 
               score += normalisedSq(dPhi3, dPhiMax3) + normalisedSq(dRZ3, dRZMax3);
             }
 
-            scScore = alpaka::math::min(acc, scScore, score);
+            scScore = xtd::fmin(scScore, score);
             if (charge == 1) {
               dRZPos = EVector3f(dRZ, dRZ2, dRZ3);
               dPhiPos = EVector3f(dPhi, dPhi2, dPhi3);
