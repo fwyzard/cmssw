@@ -1,6 +1,8 @@
 #ifndef PFClusterProducer_plugins_alpaka_PFMultiDepthConstructLinks_h
 #define PFClusterProducer_plugins_alpaka_PFMultiDepthConstructLinks_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 
@@ -380,7 +382,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             const double dst_phiRMS2 =
                 warp::shfl_mask(acc, updated_active_lanes_mask, dst_cl_params.phiRMS2(), dst_lane_idx, w_extent);
 
-            const auto tmp2 = is_valid_lane ? ::cms::alpakatools::deltaPhi(acc, src_cl_params.phi(), dst_phi) : 0;
+            const auto tmp2 = is_valid_lane ? ::cms::alpakatools::deltaPhi(src_cl_params.phi(), dst_phi) : 0;
 
             const auto dphi = is_valid_lane ? tmp2 * tmp2 / (src_cl_params.phiRMS2() + dst_phiRMS2) : 0;
 
@@ -409,8 +411,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
             auto candidate_link_params =
                 is_non_owner_lane
-                    ? PFMDLinkParam(
-                          src_idx, alpaka::math::abs(acc, dz), deta + dphi, dst_energy + src_cl_params.energy())
+                    ? PFMDLinkParam(src_idx, xtd::abs(dz), deta + dphi, dst_energy + src_cl_params.energy())
                     : PFMDLinkParam(idx);
             // 7.2 Check 3 parameters (dZ, dR, energy) to prune the candidate links:
             if constexpr (std::is_same_v<Device, alpaka::DevCpu>) {

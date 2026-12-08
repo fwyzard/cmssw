@@ -1,6 +1,8 @@
 #ifndef RecoParticleFlow_PFClusterProducer_plugins_alpaka_PFClusterECLCC_h
 #define RecoParticleFlow_PFClusterProducer_plugins_alpaka_PFClusterECLCC_h
 
+#include <xtd/xtd.h>
+
 #include "DataFormats/ParticleFlowReco/interface/alpaka/PFRecHitDeviceCollection.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
@@ -108,7 +110,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         int m = v;
         int i = beg;
         while ((m == v) && (i < end)) {
-          m = std::min(m, pfClusteringEdgeVars[i].pfrh_edgeList());
+          m = xtd::min(m, pfClusteringEdgeVars[i].pfrh_edgeList());
           i++;
         }
         pfClusteringVars[v].pfrh_topoId() = m;

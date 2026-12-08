@@ -1,6 +1,8 @@
 #ifndef PFClusterProducer_plugins_alpaka_PFMultiDepthShowerShape_h
 #define PFClusterProducer_plugins_alpaka_PFMultiDepthShowerShape_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 
@@ -70,8 +72,8 @@ namespace cms::alpakamath {
  *         +/-infinity depending on the sign of z.
  */
 
-  template <alpaka::concepts::Acc TAcc, std::floating_point T>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE T eta(TAcc const& acc, const T x, const T y, const T z) {
+  template <std::floating_point T>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE T eta(const T x, const T y, const T z) {
     // ROOT-style fast path:
     // uses log(zs + sqrt(zs^2 + 1)) when |zs| is moderate,
     // and a Taylor-aided form when |zs| is large.
@@ -79,23 +81,23 @@ namespace cms::alpakamath {
 
     T eta_val{0};
 
-    const T rho = alpaka::math::sqrt(acc, x * x + y * y);
+    const T rho = xtd::sqrt(x * x + y * y);
 
     if (rho > T{0}) {
       // threshold for switching to the Taylor-aided branch
       const T zscaled = z_scaled<T>();
 
       const T zs = z / rho;
-      if (alpaka::math::abs(acc, zs) < zscaled) {
-        eta_val = alpaka::math::log(acc, zs + alpaka::math::sqrt(acc, zs * zs + T{1}));
+      if (xtd::abs(zs) < zscaled) {
+        eta_val = xtd::log(zs + xtd::sqrt(zs * zs + T{1}));
       } else {
         // first-order Taylor expansion for the sqrt part
-        eta_val = (z > T{0}) ? alpaka::math::log(acc, T{2} * zs + T{0.5} / zs) : -alpaka::math::log(acc, -T{2} * zs);
+        eta_val = (z > T{0}) ? xtd::log(T{2} * zs + T{0.5} / zs) : -xtd::log(-T{2} * zs);
       }
     } else {
       // Exactly along the beam axis:
       if (z != T{0})
-        eta_val = alpaka::math::copysign(acc, std::numeric_limits<T>::infinity(), z);
+        eta_val = xtd::copysign(std::numeric_limits<T>::infinity(), z);
     }
     return eta_val;
   }
@@ -158,8 +160,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           const compute_t y_c = pfClusters[idx].y();
           const compute_t z_c = pfClusters[idx].z();
 
-          const reduce_t eta_c = static_cast<reduce_t>(cms::alpakamath::eta(acc, x_c, y_c, z_c));
-          const reduce_t phi_c = static_cast<reduce_t>(::cms::alpakatools::phi(acc, x_c, y_c));
+          const reduce_t eta_c = static_cast<reduce_t>(cms::alpakamath::eta(x_c, y_c, z_c));
+          const reduce_t phi_c = static_cast<reduce_t>(::cms::alpakatools::phi(x_c, y_c));
 
           mdpfClusteringVars[idx].eta() = eta_c;
           mdpfClusteringVars[idx].phi() = phi_c;
@@ -260,7 +262,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 const unsigned int iter_pfrhf_size =
                     warp::shfl_mask(acc, active_lanes_mask, proc_pfrhf_size, iter_lane_idx, w_extent);
 
-                const unsigned int coop_subgroup_size = alpaka::math::min(acc, iter_pfrhf_size, free_subgroup_size);
+                const unsigned int coop_subgroup_size = xtd::min(iter_pfrhf_size, free_subgroup_size);
 
                 // Check which lane can cooperate in the work:
                 // -- it must be vacant (corresponding bit in 'free_lanes_mask' must be set)
@@ -347,12 +349,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               const compute_t y_rh = pfRecHit[pfrh_idx].y();
               const compute_t z_rh = pfRecHit[pfrh_idx].z();
 
-              const reduce_t eta_rh = static_cast<reduce_t>(cms::alpakamath::eta(acc, x_rh, y_rh, z_rh));
-              const reduce_t phi_rh = static_cast<reduce_t>(::cms::alpakatools::phi(acc, x_rh, y_rh));
+              const reduce_t eta_rh = static_cast<reduce_t>(cms::alpakamath::eta(x_rh, y_rh, z_rh));
+              const reduce_t phi_rh = static_cast<reduce_t>(::cms::alpakatools::phi(x_rh, y_rh));
 
-              const reduce_t etaSum_ = frac_energy * alpaka::math::abs(acc, eta_rh - proc_eta_c);
-              const reduce_t phiSum_ =
-                  frac_energy * alpaka::math::abs(acc, ::cms::alpakatools::deltaPhi(acc, phi_rh, proc_phi_c));
+              const reduce_t etaSum_ = frac_energy * xtd::abs(eta_rh - proc_eta_c);
+              const reduce_t phiSum_ = frac_energy * xtd::abs(::cms::alpakatools::deltaPhi(phi_rh, proc_phi_c));
 
               iter_accum_etaSum += warp_sparse_reduce(acc, coop_group_mask, lane_idx, etaSum_, addFn);
               iter_accum_phiSum += warp_sparse_reduce(acc, coop_group_mask, lane_idx, phiSum_, addFn);
@@ -378,12 +379,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
               const compute_t y_rh = pfRecHit[pfrh_idx].y();
               const compute_t z_rh = pfRecHit[pfrh_idx].z();
 
-              const reduce_t eta_rh = static_cast<reduce_t>(cms::alpakamath::eta(acc, x_rh, y_rh, z_rh));
-              const reduce_t phi_rh = static_cast<reduce_t>(::cms::alpakatools::phi(acc, x_rh, y_rh));
+              const reduce_t eta_rh = static_cast<reduce_t>(cms::alpakamath::eta(x_rh, y_rh, z_rh));
+              const reduce_t phi_rh = static_cast<reduce_t>(::cms::alpakatools::phi(x_rh, y_rh));
 
-              const reduce_t etaSum_tmp = (frac_energy)*alpaka::math::abs(acc, eta_rh - eta_c);
-              const reduce_t phiSum_tmp =
-                  (frac_energy)*alpaka::math::abs(acc, ::cms::alpakatools::deltaPhi(acc, phi_rh, phi_c));
+              const reduce_t etaSum_tmp = (frac_energy)*xtd::abs(eta_rh - eta_c);
+              const reduce_t phiSum_tmp = (frac_energy)*xtd::abs(::cms::alpakatools::deltaPhi(phi_rh, phi_c));
 
               iter_accum_etaSum += etaSum_tmp;
               iter_accum_phiSum += phiSum_tmp;
@@ -393,8 +393,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             accum_phiSum_div_en = static_cast<accum_t>(iter_accum_phiSum / pfc_energy);
           }
         }
-        const double etaRMS2_ = alpaka::math::max(acc, accum_etaSum_div_en, rms2_threshold);
-        const double phiRMS2_ = alpaka::math::max(acc, accum_phiSum_div_en, rms2_threshold);
+        const double etaRMS2_ = xtd::fmax(accum_etaSum_div_en, static_cast<accum_t>(rms2_threshold));
+        const double phiRMS2_ = xtd::fmax(accum_phiSum_div_en, static_cast<accum_t>(rms2_threshold));
 
         mdpfClusteringVars[idx].etaRMS2() = etaRMS2_ * etaRMS2_;
         mdpfClusteringVars[idx].phiRMS2() = phiRMS2_ * phiRMS2_;

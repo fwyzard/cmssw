@@ -1,6 +1,8 @@
 #ifndef PFClusterProducer_plugins_alpaka_PFMultiDepthECLCCPrologueMultiBlock_h
 #define PFClusterProducer_plugins_alpaka_PFMultiDepthECLCCPrologueMultiBlock_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/VecArray.h"
@@ -142,7 +144,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       const unsigned int blockDim = alpaka::getWorkDiv<alpaka::Block, alpaka::Threads>(acc)[0u];
       const unsigned int nBlocks = alpaka::getWorkDiv<alpaka::Grid, alpaka::Blocks>(acc)[0u];
 
-      const unsigned int w_items = alpaka::math::min(acc, (blockDim + (w_extent - 1)) / w_extent, max_w_items);
+      const unsigned int w_items = xtd::min((blockDim + (w_extent - 1)) / w_extent, max_w_items);
 
       // warp_local_nlist and block_local_nlist plays two roles:
       // -- neighbor count per vertex during counting,
@@ -621,7 +623,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 const unsigned int iter_intern_nnz =
                     warp::shfl_mask(acc, active_lanes_mask, proc_intern_nnz, iter_lane_idx, w_extent);
 
-                const unsigned int coop_subgroup_size = alpaka::math::min(acc, iter_intern_nnz, free_subgroup_size);
+                const unsigned int coop_subgroup_size = xtd::min(iter_intern_nnz, free_subgroup_size);
 
                 // Check which lane can cooperate in the work:
                 // -- it must be vacant (corresponding bit in 'free_lanes_mask' must be set)

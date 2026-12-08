@@ -20,6 +20,7 @@
 
 <bin name="ShowerShapeTest_noncooperative" file="alpaka/ShowerShapeTest.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="eigen"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <use name="FWCore/Utilities"/>
@@ -31,6 +32,7 @@
 
 <bin file="alpaka/ConstructLinksTest.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <use name="FWCore/Utilities"/>
   <use name="DataFormats/SoATemplate"/>
@@ -62,6 +64,7 @@
 
 <bin file="alpaka/ECLCCTest.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <use name="FWCore/Utilities"/>
   <use name="DataFormats/SoATemplate"/>
@@ -72,6 +75,7 @@
 
 <bin name="EpilogueTest_noncooperative"  file="alpaka/EpilogueTest.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="eigen"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <use name="FWCore/Utilities"/>
@@ -83,6 +87,7 @@
 
 <bin name="EpilogueTest_multiblock_noncooperative"  file="alpaka/EpilogueTest.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="eigen"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <use name="FWCore/Utilities"/>
@@ -96,6 +101,7 @@
 <iftool name="cuda-gcc-support">
  <bin name="EpilogueTest_cooperative" file="alpaka/EpilogueTest.dev.cc">
    <use name="alpaka"/>
+   <use name="xtd"/>
    <use name="eigen"/>
    <use name="HeterogeneousCore/AlpakaInterface"/>
    <use name="FWCore/Utilities"/>
@@ -108,6 +114,7 @@
 
   <bin name="EpilogueTest_multiblock_cooperative" file="alpaka/EpilogueTest.dev.cc">
    <use name="alpaka"/>
+   <use name="xtd"/>
    <use name="eigen"/>
    <use name="HeterogeneousCore/AlpakaInterface"/>
    <use name="FWCore/Utilities"/>
@@ -120,6 +127,7 @@
 
  <bin name="ShowerShapeTest_cooperative" file="alpaka/ShowerShapeTest.dev.cc">
    <use name="alpaka"/>
+   <use name="xtd"/>
    <use name="eigen"/>
    <use name="HeterogeneousCore/AlpakaInterface"/>
    <use name="FWCore/Utilities"/>

@@ -1,6 +1,8 @@
 #ifndef PFClusterProducer_plugins_alpaka_PFMultiDepthECLCCPrologue_h
 #define PFClusterProducer_plugins_alpaka_PFMultiDepthECLCCPrologue_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/VecArray.h"
@@ -132,7 +134,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
       const unsigned int blockDim = alpaka::getWorkDiv<alpaka::Block, alpaka::Threads>(acc)[0u];
 
-      const unsigned int w_items = alpaka::math::min(acc, (blockDim + (w_extent - 1)) / w_extent, max_w_items);
+      const unsigned int w_items = xtd::min((blockDim + (w_extent - 1)) / w_extent, max_w_items);
       // warp_local_nlist and blck_local_nlist plays two roles:
       // -- neighbor count per vertex during counting,
       // -- CSR begin-offset per vertex after prefix sums.

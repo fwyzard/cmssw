@@ -1,6 +1,8 @@
 #ifndef RecoParticleFlow_PFClusterProducer_plugins_alpaka_PFMultiDepthClusterECLCC_h
 #define RecoParticleFlow_PFClusterProducer_plugins_alpaka_PFMultiDepthClusterECLCC_h
 
+#include <xtd/xtd.h>
+
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 
@@ -152,7 +154,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::eclcc {
         int m = v;
         int i = begin_v;
         while ((m == v) && (i < end_v)) {
-          m = alpaka::math::min(acc, m, pfClusteringEdgeVars[i].mdpf_adjacencyList());
+          m = xtd::min(m, pfClusteringEdgeVars[i].mdpf_adjacencyList());
           i++;
         }
         pfClusteringCCLabels[v].mdpf_topoId() = m;

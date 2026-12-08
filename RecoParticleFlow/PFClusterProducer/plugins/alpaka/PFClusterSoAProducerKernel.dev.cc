@@ -1,4 +1,5 @@
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/ParticleFlowReco/interface/PFLayer.h"
 #include "FWCore/Utilities/interface/bit_cast.h"
@@ -40,7 +41,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
     float deta = eta2 - eta1;
     constexpr const float fPI = M_PI;
-    float dphi = std::abs(std::abs(phi2 - phi1) - fPI) - fPI;
+    float dphi = xtd::abs(xtd::abs(phi2 - phi1) - fPI) - fPI;
     return (deta * deta + dphi * dphi);
   }
 
@@ -67,7 +68,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                              float rhENormInv) {
     Position4 rechitPos = Position4{pfRecHits[rhInd].x(), pfRecHits[rhInd].y(), pfRecHits[rhInd].z(), 1.0};
     const auto rh_energy = pfRecHits[rhInd].energy() * frac;
-    const auto norm = (frac < pfClusParams.minFracInCalc() ? 0.0f : std::max(0.0f, logf(rh_energy * rhENormInv)));
+    const auto norm = (frac < pfClusParams.minFracInCalc() ? 0.0f : xtd::max(0.0f, logf(rh_energy * rhENormInv)));
     if constexpr (debug)
       printf("\t\t\trechit %d: norm = %f\tfrac = %f\trh_energy = %f\tpos = (%f, %f, %f)\n",
              rhInd,

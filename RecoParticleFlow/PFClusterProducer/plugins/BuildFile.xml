@@ -47,6 +47,7 @@
 <!-- alpaka-based portable plugins -->
 <library name="RecoParticleFlowPFClusterProducersPluginsPortable" file="alpaka/*.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="DataFormats/ParticleFlowReco"/>
   <use name="FWCore/Framework"/>
   <use name="FWCore/MessageLogger"/>
