@@ -9,7 +9,9 @@
 <library name="testHitSoA" file="TestWriteHostHitSoA.cc,TestReadHostHitSoA.cc,">
   <flags EDM_PLUGIN="1"/>
   <use name="alpaka"/>
+  <use name="DataFormats/DetId"/>
   <use name="DataFormats/SoATemplate"/>
+  <use name="DataFormats/TrackingRecHitSoA"/>
   <use name="FWCore/Framework"/>
   <use name="FWCore/ParameterSet"/>
   <use name="FWCore/Utilities"/>
