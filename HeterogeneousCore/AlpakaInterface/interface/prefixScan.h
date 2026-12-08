@@ -2,6 +2,7 @@
 #define HeterogeneousCore_AlpakaInterface_interface_prefixScan_h
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "FWCore/Utilities/interface/CMSUnrollLoop.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
@@ -159,7 +160,7 @@ namespace cms::alpakatools {
       // first each block does a scan
       [[maybe_unused]] int off = elementsPerBlock * blockIdx;
       if (size - off > 0) {
-        blockPrefixScan(acc, ci + off, co + off, alpaka::math::min(acc, elementsPerBlock, size - off), ws);
+        blockPrefixScan(acc, ci + off, co + off, xtd::min(elementsPerBlock, size - off), ws);
       }
 
       // count blocks that finished
@@ -249,7 +250,7 @@ namespace cms::alpakatools {
       if (off >= size)
         return;
 
-      auto n = alpaka::math::min(acc, elementsPerBlock, size - off);
+      auto n = xtd::min(elementsPerBlock, size - off);
       blockPrefixScan(acc, ci + off, co + off, static_cast<int32_t>(n), ws);
 
       if (threadIdx == 0u) {
@@ -272,7 +273,7 @@ namespace cms::alpakatools {
 
       T const add = scannedBlockSums[blockIdx - 1u];
       uint32_t begin = elementsPerBlock * blockIdx;
-      uint32_t end = alpaka::math::min(acc, begin + elementsPerBlock, size);
+      uint32_t end = xtd::min(begin + elementsPerBlock, size);
       for (auto i = begin + threadIdx; i < end; i += elementsPerBlock) {
         data[i] += add;
       }

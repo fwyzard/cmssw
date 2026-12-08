@@ -5,6 +5,7 @@
 
 #define CATCH_CONFIG_MAIN
 #include <catch2/catch_all.hpp>
+#include <xtd/xtd.h>
 
 #include "FWCore/Utilities/interface/stringize.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
@@ -146,7 +147,7 @@ struct VectorAddKernelBlockSerial {
     for (auto block : cms::alpakatools::uniform_groups(acc, size)) {
       // the operations are performed by a single thread in each "logical" block
       const auto first = blockSize * block;
-      const auto range = std::min<size_t>(first + blockSize, size);
+      const auto range = xtd::min<size_t>(first + blockSize, size);
       if (cms::alpakatools::once_per_block(acc)) {
         for (Idx index = first; index < range; ++index) {
           out[index] += in1[index];

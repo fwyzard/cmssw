@@ -1,4 +1,5 @@
 <use name="alpaka"/>
+<use name="xtd"/>
 <use name="boost_header"/>
 <use name="fmt"/>
 <use name="FWCore/Utilities"/>

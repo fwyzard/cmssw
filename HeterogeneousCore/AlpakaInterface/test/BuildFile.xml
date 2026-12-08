@@ -7,6 +7,7 @@
 
 <bin name="alpakaTestKernel" file="alpaka/testKernel.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="catch2"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <flags ALPAKA_BACKENDS="1"/>
@@ -53,6 +54,7 @@
 
 <bin name="alpakaTestHistoContainer" file="alpaka/testHistoContainer.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="catch2"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <flags ALPAKA_BACKENDS="1"/>
@@ -66,12 +68,14 @@
 
 <bin name="alpakaTestOneHistoContainer" file="alpaka/testOneHistoContainer.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <flags ALPAKA_BACKENDS="1"/>
 </bin>
 
 <bin name="alpakaTestOneToManyAssoc" file="alpaka/testOneToManyAssoc.dev.cc">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <flags ALPAKA_BACKENDS="1"/>
 </bin>
