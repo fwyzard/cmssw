@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/memory.h"
@@ -27,8 +28,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 
     // The transverse position of a scintillator rechit, from its (eta, phi) in (dim1, dim2) and its z
     ALPAKA_FN_ACC ALPAKA_FN_INLINE TransversePosition etaPhiZToXY(const float eta, const float phi, const float z) {
-      const float r = z / std::sinh(eta);
-      return {r * std::cos(phi), r * std::sin(phi)};
+      const float r = z / xtd::sinh(eta);
+      return {r * xtd::cos(phi), r * xtd::sin(phi)};
     }
 
     // The most energetic rechit of a layer cluster is found with one atomicMax on this key. The bits of a non-negative
@@ -92,7 +93,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       float tolerance = 0.05f;
       uint32_t last = 0;
       for (uint32_t start = 0; start < n; ++start) {
-        last = std::max(last, start);
+        last = xtd::max(last, start);
         while (last > start and t[last] - t[start] > deltaT + tolerance) {
           --last;
         }
@@ -102,8 +103,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         if (last - start + 1 > maxElements) {
           maxElements = last - start + 1;
           const float width = t[last] - t[start];
-          if (std::abs(deltaT - width) < tolerance) {
-            tolerance = std::abs(deltaT - width);
+          if (xtd::abs(deltaT - width) < tolerance) {
+            tolerance = xtd::abs(deltaT - width);
           }
           startEl = start;
           endEl = last;
@@ -128,7 +129,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         return kNoTime;
       }
       // the error is computed in double precision, like in ComputeClusterTime
-      return {sum / num, static_cast<float>(1. / std::sqrt(static_cast<double>(num)))};
+      return {sum / num, static_cast<float>(1. / xtd::sqrt(static_cast<double>(num)))};
     }
 
     // Per rechit -> per layer cluster: the sum of the energies, the number of cells, the DetId of the seed, the key of
@@ -208,7 +209,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             continue;
           }
           const float weight =
-              std::max(thresholdW0 + std::log(recHits[i].energy() / layerClusters.energy()[c].energy()), 0.f);
+              xtd::max(thresholdW0 + xtd::log(recHits[i].energy() / layerClusters.energy()[c].energy()), 0.f);
           alpaka::atomicAdd(acc, &layerClusters.position()[c].x(), recHits[i].dim1() * weight);
           alpaka::atomicAdd(acc, &layerClusters.position()[c].y(), recHits[i].dim2() * weight);
           alpaka::atomicAdd(acc, &positionWeightSum[c], weight);

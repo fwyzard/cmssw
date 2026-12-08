@@ -41,6 +41,7 @@
   <use name="RecoLocalCalo/HGCalRecAlgos"/>
   <use name="RecoTICL/LayerClustering"/>
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="cluestering"/>
   <flags ALPAKA_BACKENDS="1"/>
   <flags EDM_PLUGIN="1"/>
