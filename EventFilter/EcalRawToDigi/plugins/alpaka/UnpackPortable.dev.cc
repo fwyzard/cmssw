@@ -1,4 +1,5 @@
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/DetId/interface/DetId.h"
 #include "DataFormats/EcalDigi/interface/EcalConstants.h"
@@ -239,7 +240,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::raw {
             }
           }
           if (firstGainZeroSampID != -1) {
-            unsigned int plateauEnd = std::min(kSampleSize, (unsigned int)(firstGainZeroSampID + 5));
+            unsigned int plateauEnd = xtd::min(kSampleSize, (unsigned int)(firstGainZeroSampID + 5));
             for (unsigned int s = firstGainZeroSampID; s < plateauEnd; s++) {
               if (!(gainId(sampleValues[s]) == 0 && adc(sampleValues[s]) == firstGainZeroSampADC)) {
                 isSaturation = false;

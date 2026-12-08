@@ -14,6 +14,7 @@
 
 <library file="alpaka/*.cc" name="EventFilterEcalRawToDigiPluginsPortable">
   <use name="alpaka"/>    
+  <use name="xtd"/>
   <use name="DataFormats/DetId"/>
   <use name="HeterogeneousCore/AlpakaCore"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
