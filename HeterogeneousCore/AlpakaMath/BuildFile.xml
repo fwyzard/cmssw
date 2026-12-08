@@ -1,4 +1,5 @@
 <use name="alpaka"/>
+<use name="xtd"/>
 <export>
   <lib name="1"/>
 </export>
