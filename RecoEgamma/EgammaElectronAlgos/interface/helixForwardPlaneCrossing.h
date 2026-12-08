@@ -10,6 +10,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "RecoEgamma/EgammaElectronAlgos/interface/Phys3DVector.h"
 #include "RecoEgamma/EgammaElectronAlgos/interface/Plane.h"
@@ -73,9 +74,8 @@ namespace propagators {
   // ---------------------------------------------------------
   //  Main propagation function
   // ---------------------------------------------------------
-  template <typename TAcc, PropagationDirection propDir, typename T>
-  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE void helixForwardPlaneCrossing(TAcc const& acc,
-                                                                     const Vec3<T>& point,
+  template <PropagationDirection propDir, typename T>
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE void helixForwardPlaneCrossing(const Vec3<T>& point,
                                                                      const Vec3<T>& direction,
                                                                      const float curvature,
                                                                      const egamma::Plane<T> plane,
@@ -95,8 +95,8 @@ namespace propagators {
     const T pt2 = px * px + py * py;
     const T p2 = pt2 + pz * pz;
 
-    const T pI = static_cast<T>(1.) / alpaka::math::sqrt(acc, p2);
-    const T ptI = static_cast<T>(1.) / alpaka::math::sqrt(acc, pt2);
+    const T pI = static_cast<T>(1.) / xtd::sqrt(p2);
+    const T ptI = static_cast<T>(1.) / xtd::sqrt(pt2);
 
     const T cosPhi0 = px * ptI;
     const T sinPhi0 = py * ptI;
@@ -107,14 +107,14 @@ namespace propagators {
     // ---------------------------------------------------------
     //  Path length to plane
     // ---------------------------------------------------------
-    const bool min_cosTheta_flag = (alpaka::math::abs(acc, cosTheta) < std::numeric_limits<float>::min());
+    const bool min_cosTheta_flag = (xtd::abs(cosTheta) < std::numeric_limits<float>::min());
 
     pathLength = min_cosTheta_flag ? static_cast<T>(0.) : (plane.pos(2) - point[2]) / cosTheta;
 
     const bool validSolution =
-        !min_cosTheta_flag && !(((propDir == PropagationDirection::alongMomentum) && (pathLength < 0)) ||
-                                ((propDir == PropagationDirection::oppositeToMomentum) && (pathLength > 0)) ||
-                                !alpaka::math::isfinite(acc, pathLength));
+        !min_cosTheta_flag &&
+        !(((propDir == PropagationDirection::alongMomentum) && (pathLength < 0)) ||
+          ((propDir == PropagationDirection::oppositeToMomentum) && (pathLength > 0)) || !xtd::isfinite(pathLength));
 
     if (!validSolution) {
       solExists = false;
@@ -128,11 +128,11 @@ namespace propagators {
     if (pathLength != cachedS) {
       cachedS = pathLength;
       cachedDPhi = cachedS * curvature * sinTheta;
-      cachedSDPhi = alpaka::math::sin(acc, cachedDPhi);
-      cachedCDPhi = alpaka::math::cos(acc, cachedDPhi);
+      cachedSDPhi = xtd::sin(cachedDPhi);
+      cachedCDPhi = xtd::cos(cachedDPhi);
     }
 
-    const bool cachedDPhi_flag = alpaka::math::abs(acc, cachedDPhi) > static_cast<T>(1.e-4);
+    const bool cachedDPhi_flag = xtd::abs(cachedDPhi) > static_cast<T>(1.e-4);
 
     // ---------------------------------------------------------
     //  Compute final position and direction

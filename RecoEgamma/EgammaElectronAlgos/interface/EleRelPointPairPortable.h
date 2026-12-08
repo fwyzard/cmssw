@@ -2,6 +2,7 @@
 #define RecoEgamma_EgammaElectronAlgos_interface_EleRelPointPairPortable_h
 
 #include <cmath>
+#include <xtd/xtd.h>
 #include "HeterogeneousCore/AlpakaMath/interface/deltaPhi.h"
 #include "RecoEgamma/EgammaElectronAlgos/interface/Phys3DVector.h"
 
@@ -12,23 +13,21 @@
 
 namespace egamma {
 
-  template <typename TAcc, typename T>
-  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto relative_eta(TAcc const& acc,
-                                                        const math::Phys3DVector<T>& p,
+  template <typename T>
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto relative_eta(const math::Phys3DVector<T>& p,
                                                         const math::Phys3DVector<T>& origin) -> T {
     const T tmp = math::diff_norm2(p, origin);
-    const T pdiff = alpaka::math::sqrt(acc, tmp);
+    const T pdiff = xtd::sqrt(tmp);
     const T z = p[2] - origin[2];
 
-    return static_cast<T>(0.5) * alpaka::math::log(acc, (pdiff + z) / (pdiff - z));
+    return static_cast<T>(0.5) * xtd::log((pdiff + z) / (pdiff - z));
   }
 
-  template <typename TAcc, typename T>
-  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto relative_phi(TAcc const& acc,
-                                                        const math::Phys3DVector<T>& p1,
+  template <typename T>
+  ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto relative_phi(const math::Phys3DVector<T>& p1,
                                                         const math::Phys3DVector<T>& p2) -> T {
-    const T phi = alpaka::math::atan2(acc, p1[1], p1[0]) - alpaka::math::atan2(acc, p2[1], p2[0]);
-    return cms::alpakatools::reducePhiRange(acc, phi);
+    const T phi = xtd::atan2(p1[1], p1[0]) - xtd::atan2(p2[1], p2[0]);
+    return cms::alpakatools::reducePhiRange(phi);
   }
 
   template <typename T = double>
@@ -43,18 +42,14 @@ namespace egamma {
     // Calculate differences
     constexpr inline T dZ() const { return (relP1[2] - relP2[2]); }
 
-    template <typename TAcc>
-    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T dPerp(TAcc const& acc) const {
-      const T relP1_rho = relP1.rho(acc);
-      const T relP2_rho = relP2.rho(acc);
+    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T dPerp() const {
+      const T relP1_rho = relP1.rho();
+      const T relP2_rho = relP2.rho();
 
       return (relP1_rho - relP2_rho);
     }
 
-    template <typename TAcc>
-    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto dPhi(TAcc const& acc) const {
-      return relative_phi(acc, relP1, relP2);
-    }
+    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE auto dPhi() const { return relative_phi(relP1, relP2); }
 
   private:
     Vec3 relP1;  // Relative point 1

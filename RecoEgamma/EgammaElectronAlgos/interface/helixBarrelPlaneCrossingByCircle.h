@@ -9,6 +9,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "RecoEgamma/EgammaElectronAlgos/interface/Phys3DVector.h"
 #include "RecoEgamma/EgammaElectronAlgos/interface/Plane.h"
@@ -84,14 +85,14 @@ namespace propagators {
     constexpr T straightLineCutoff = static_cast<T>(1.e-7);
     constexpr T eps = std::numeric_limits<T>::epsilon();
 
-    const T abs_rho = alpaka::math::abs(acc, rho);
-    const T startingDir_rho = startingPos.rho(acc);
+    const T abs_rho = xtd::abs(rho);
+    const T startingDir_rho = startingPos.rho();
 
     auto compute_position = [&](const T s) -> Vec3<T> {
-      const T mag = startingDir.r(acc);
+      const T mag = startingDir.r();
       const T scale =
           mag > eps ? s / mag : static_cast<T>(0.);  //that is, for "zero" vector this will be identity operation
-      return egamma::math::axpy(acc, scale, startingDir, startingPos);
+      return egamma::math::axpy(scale, startingDir, startingPos);
     };
 
     if (abs_rho < straightLineCutoff && abs_rho * startingDir_rho < straightLineCutoff) {
@@ -103,7 +104,7 @@ namespace propagators {
         return;
       }
 
-      s = plane.localZclamped(acc, startingPos) / pz;
+      s = plane.localZclamped(startingPos) / pz;
 
       if (s != 0) {
         theSolExists = true;
@@ -116,7 +117,7 @@ namespace propagators {
       return;  // all needed data members have been set
     }
 
-    const T pt = startingDir.rho(acc);
+    const T pt = startingDir.rho();
 
     const T o = static_cast<T>(1.) / (pt * rho);
     const T theXCenter = startingPos[0] - startingDir[1] * o;
@@ -137,7 +138,7 @@ namespace propagators {
     T A, B, C;
     bool solveForX;
 
-    if (alpaka::math::abs(acc, nx) > alpaka::math::abs(acc, ny)) {
+    if (xtd::abs(nx) > xtd::abs(ny)) {
       solveForX = false;
       nfac = ny / nx;
       dfac = distToPlane / nx;
@@ -163,7 +164,7 @@ namespace propagators {
       return;
     }
 
-    const T Q = (-static_cast<T>(0.5) * (B + alpaka::math::copysign(acc, alpaka::math::sqrt(acc, D), B)));
+    const T Q = (-static_cast<T>(0.5) * (B + xtd::copysign(xtd::sqrt(D), B)));
 
     const T first = Q / A;
     const T second = C / Q;
@@ -187,20 +188,20 @@ namespace propagators {
     if (!theSolExists)
       return;
 
-    const T scaled_dMag_rho = static_cast<T>(0.5) * theD.r(acc) * rho;  // theD.norm()
+    const T scaled_dMag_rho = static_cast<T>(0.5) * theD.r() * rho;  // theD.norm()
 
     T sinAlpha = scaled_dMag_rho;
 
-    const T ipabs = static_cast<T>(1.) / startingDir.r(acc);
+    const T ipabs = static_cast<T>(1.) / startingDir.r();
 
     const T sinTheta = pt * ipabs;
     const T cosTheta = startingDir[2] * ipabs;
 
-    if (alpaka::math::abs(acc, sinAlpha) > static_cast<T>(1.))
-      sinAlpha = alpaka::math::copysign(acc, static_cast<T>(1.), sinAlpha);
+    if (xtd::abs(sinAlpha) > static_cast<T>(1.))
+      sinAlpha = xtd::copysign(static_cast<T>(1.), sinAlpha);
 
     // Path length
-    s = theActualDir * static_cast<T>(2.) * alpaka::math::asin(acc, sinAlpha) / (rho * sinTheta);
+    s = theActualDir * static_cast<T>(2.) * xtd::asin(sinAlpha) / (rho * sinTheta);
 
     // Position
     position = Vec3<T>(startingPos[0] + theD[0], startingPos[1] + theD[1], startingPos[2] + s * cosTheta);
@@ -209,9 +210,8 @@ namespace propagators {
     const T tmp = s >= 0 ? scaled_dMag_rho : -scaled_dMag_rho;
     const T tmp2 = tmp * tmp;
 
-    const T sinPhi = (static_cast<T>(1.) < tmp2)
-                         ? static_cast<T>(0.)
-                         : static_cast<T>(2.) * tmp * alpaka::math::sqrt(acc, static_cast<T>(1.) - tmp2);
+    const T sinPhi = (static_cast<T>(1.) < tmp2) ? static_cast<T>(0.)
+                                                 : static_cast<T>(2.) * tmp * xtd::sqrt(static_cast<T>(1.) - tmp2);
     const T cosPhi = static_cast<T>(1.) - static_cast<T>(2.) * tmp2;
 
     direction = Vec3<T>(startingDir[0] * cosPhi - startingDir[1] * sinPhi,

@@ -6,6 +6,7 @@
 #include <alpaka/alpaka.hpp>
 
 #include <RecoEgamma/EgammaElectronAlgos/interface/Phys3DVector.h>
+#include <xtd/xtd.h>
 
 namespace egamma {
 
@@ -30,9 +31,8 @@ namespace egamma {
   };
 
   // Function to calculate the FreeTrajectoryState from vertex to point
-  template <typename TAcc, typename T>
+  template <typename T>
   ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE FreeTrajectoryState<T> ftsFromVertexToPoint(
-      TAcc const& acc,
       const math::Phys3DVector<T>& xmeas,      // Measured point
       const math::Phys3DVector<T>& xvert,      // Vertex point
       const std::type_identity_t<T> momentum,  // Magnitude of momentum
@@ -45,7 +45,7 @@ namespace egamma {
     const Vec3D xdiff = xmeas - xvert;
 
     // Normalize xdiff and scale by momentum to get the momentum vector
-    const T xdiff_mag = xdiff.r(acc);
+    const T xdiff_mag = xdiff.r();
 
     // Normalize xdiff and scale by momentum to get the momentum vector:
     const T scale = momentum / xdiff_mag;
@@ -53,7 +53,7 @@ namespace egamma {
     const Vec3D mom = scale * xdiff;
 
     // Transverse momentum (perpendicular to the z-axis)
-    const T pt = mom.rho(acc);
+    const T pt = mom.rho();
     const T pz = mom[2];
 
     const T pxOld = mom[0];
@@ -63,8 +63,8 @@ namespace egamma {
     const T curv = (BInTesla * static_cast<T>(0.29979 * 0.01)) / pt;
 
     // Calculate the sine and cosine of the rotation angle
-    const T sa = static_cast<T>(0.5) * xdiff.rho(acc) * curv * static_cast<T>(charge);
-    const T ca = alpaka::math::sqrt(acc, static_cast<T>(1) - sa * sa);
+    const T sa = static_cast<T>(0.5) * xdiff.rho() * curv * static_cast<T>(charge);
+    const T ca = xtd::sqrt(static_cast<T>(1) - sa * sa);
 
     // Rotate momentum vector in the xy-plane
     const T pxNew = ca * pxOld + sa * pyOld;

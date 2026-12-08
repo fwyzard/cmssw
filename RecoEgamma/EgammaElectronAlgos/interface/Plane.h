@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "RecoEgamma/EgammaElectronAlgos/interface/Phys3DVector.h"
 
@@ -28,10 +29,7 @@ namespace egamma {
     // Returns a specific component of the position of the plane
     ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T pos(const unsigned int x) const { return position[x]; }
 
-    template <typename TAcc>
-    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T pos_norm(TAcc const& acc) const {
-      return position.r(acc);
-    }
+    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T pos_norm() const { return position.r(); }
 
     // Returns the normal vector of the plane
     ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE Vec3 normalVector() const {
@@ -49,11 +47,10 @@ namespace egamma {
     }
 
     // Clamped distance from plane for a point: returns 0 if the point is closer than localZPrecision
-    template <typename TAcc>
-    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T localZclamped(TAcc const& acc, const Vec3& vp) const {
+    ALPAKA_FN_HOST_ACC ALPAKA_FN_INLINE T localZclamped(const Vec3& vp) const {
       constexpr T localZPrecision = static_cast<T>(1e-7);
       const T d = localZ(vp);
-      return alpaka::math::abs(acc, d) > localZPrecision ? d : static_cast<T>(0);
+      return xtd::abs(d) > localZPrecision ? d : static_cast<T>(0);
     }
 
     // Fast access to distance from plane for a vector

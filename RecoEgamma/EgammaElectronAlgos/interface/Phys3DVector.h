@@ -6,6 +6,7 @@
 #include <alpaka/alpaka.hpp>
 
 #include <limits>
+#include <xtd/xtd.h>
 
 #include "FWCore/Utilities/interface/CMSUnrollLoop.h"
 
@@ -49,19 +50,12 @@ namespace egamma::math {
       return *this;
     }
 
-    template <typename TAcc>
-    ALPAKA_FN_ACC T r(const TAcc& acc) const {
-      return alpaka::math::sqrt(acc, r2());
-    }
+    ALPAKA_FN_ACC T r() const { return xtd::sqrt(r2()); }
 
-    template <typename TAcc>
-    ALPAKA_FN_ACC T rho(const TAcc& acc) const {
-      return alpaka::math::sqrt(acc, rho2());
-    }
+    ALPAKA_FN_ACC T rho() const { return xtd::sqrt(rho2()); }
 
-    template <typename TAcc>
-    ALPAKA_FN_ACC void normalize(const TAcc& acc) {
-      const T mag = r(acc);
+    ALPAKA_FN_ACC void normalize() {
+      const T mag = r();
 
       if (mag < std::numeric_limits<T>::epsilon())
         return;
@@ -85,13 +79,13 @@ namespace egamma::math {
     return Phys3DVector<T>{x[0] - y[0], x[1] - y[1], x[2] - y[2]};
   }
 
-  template <typename TAcc, typename T>
-  inline constexpr Phys3DVector<T> axpy(TAcc const& acc, const T a, const Phys3DVector<T>& x, const Phys3DVector<T>& y) {
+  template <typename T>
+  inline constexpr Phys3DVector<T> axpy(const T a, const Phys3DVector<T>& x, const Phys3DVector<T>& y) {
     Phys3DVector<T> res;
 
     CMS_UNROLL_LOOP
     for (int i = 0; i < 3; i++) {
-      res[i] = alpaka::math::fma(acc, a, x[i], y[i]);
+      res[i] = xtd::fma(a, x[i], y[i]);
     }
 
     return res;
