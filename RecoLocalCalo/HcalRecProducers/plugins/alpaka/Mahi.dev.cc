@@ -1,6 +1,7 @@
 #include <iostream>
 #include <alpaka/alpaka.hpp>
 #include <Eigen/Dense>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/atomicMaxPair.h"
@@ -37,7 +38,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                                                    float const tzero,
                                                                    float const slope,
                                                                    float const tmax) {
-        auto const rawDelay = tzero + slope * std::log(fC);
+        auto const rawDelay = tzero + slope * xtd::log(fC);
         return rawDelay < 0 ? 0 : (rawDelay > tmax ? tmax : rawDelay);
       }
 
@@ -146,14 +147,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           auto const upgain = qup - q;
           auto const downgain = q - qdown;
           auto const averagegain = (qup - qdown) / 2.f;
-          if (std::abs(upgain - downgain) < 0.01f * averagegain)
+          if (xtd::abs(upgain - downgain) < 0.01f * averagegain)
             return averagegain;
           else {
             auto const q2up = compute_coder_charge(qieType, adc + 2u, capid, qieOffsets, qieSlopes);
             auto const q2down = compute_coder_charge(qieType, adc - 2u, capid, qieOffsets, qieSlopes);
             auto const upgain2 = q2up - qup;
             auto const downgain2 = qdown - q2down;
-            if (std::abs(upgain2 - upgain) < std::abs(downgain2 - downgain))
+            if (xtd::abs(upgain2 - upgain) < xtd::abs(downgain2 - downgain))
               return upgain;
             else
               return downgain;
@@ -182,7 +183,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         // FIXME: clean up all the rounding... this is coming from original cpu version
         float const i_start_float = -::hcal::constants::iniTimeShift - pulse_time - slew > 0.f
                                         ? 0.f
-                                        : std::abs(-::hcal::constants::iniTimeShift - pulse_time - slew) + 1.f;
+                                        : xtd::abs(-::hcal::constants::iniTimeShift - pulse_time - slew) + 1.f;
         int i_start = static_cast<int>(i_start_float);
         float offset_start = static_cast<float>(i_start) - ::hcal::constants::iniTimeShift - pulse_time - slew;
 
@@ -238,8 +239,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         if (!isqie11)
           rawCharge = charge;
         else {
-          int const first = std::max(soi + sipmQTSShift, 0);
-          int const last = std::min(soi + sipmQNTStoSum, nsamplesForCompute);
+          int const first = xtd::max(soi + sipmQTSShift, 0);
+          int const last = xtd::min(soi + sipmQNTStoSum, nsamplesForCompute);
           float sipmq = 0.0f;
           for (auto ts = first; ts < last; ts++)
             sipmq += shrChargeMinusPedestal[lch * nsamplesForCompute + ts];
@@ -604,7 +605,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 // preparations for mahi fit
                 //
                 auto const amplitude = rawCharge - pedestalToUseForMethod0;
-                auto const noiseADC = (1. / std::sqrt(12)) * dfc;
+                auto const noiseADC = (1. / xtd::sqrt(12)) * dfc;
                 auto const noisePhotoSq = amplitude > pedestalWidth ? (amplitude * fcByPE) : 0.f;
                 auto const noiseTerm = noiseADC * noiseADC + noisePhotoSq + pedestalWidth * pedestalWidth;
 
@@ -1249,7 +1250,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                 calo::multifit::calculateChiSq(
                     matrixL, glbPulseMatrixView, resultAmplitudesVector, inputAmplitudesView, chi2);
 
-                auto const deltaChi2 = std::abs(chi2 - previous_chi2);
+                auto const deltaChi2 = xtd::abs(chi2 - previous_chi2);
                 if (chi2 == chi2_2itersback && chi2 < previous_chi2)
                   break;
 
@@ -1273,7 +1274,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
 #endif
 
               outputGPU[gch].chi2() = chi2;
-              auto const idx_for_energy = std::abs(pulseOffsetsView.offsets()[0]);
+              auto const idx_for_energy = xtd::abs(pulseOffsetsView.offsets()[0]);
               outputGPU[gch].energy() = (gain * resultAmplitudesVector(idx_for_energy)) * respCorrection;
 
             }  // loop over channels

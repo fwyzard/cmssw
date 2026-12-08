@@ -20,6 +20,7 @@
 
 <library file="alpaka/*.cc" name="RecoLocalCaloHcalRecProducersPluginsPortable">
   <use name="alpaka"/>    
+  <use name="xtd"/>
   <use name="DataFormats/DetId"/>
   <use name="CondFormats/HcalObjects"/>
   <use name="HeterogeneousCore/AlpakaCore"/>
