@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <xtd/xtd.h>
 
 #include "CondFormats/EcalObjects/interface/alpaka/EcalMultifitConditionsDevice.h"
 #include "DataFormats/EcalDigi/interface/EcalDataFrame.h"
@@ -253,7 +254,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
             if (pedestal_nums[ch] == 2)
               err2 *= err2 * 0.5;
             auto const err3 = (0.289 * 0.289) * (invampl_j * invampl_j);
-            auto const total_error = std::sqrt(err1 + err2 + err3);
+            auto const total_error = xtd::sqrt(err1 + err2 + err3);
 
             auto const alpha = amplitudeFitParameters[0];
             auto const beta = amplitudeFitParameters[1];
@@ -305,15 +306,15 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
               // continue with ratios
               auto const stepOverBeta = static_cast<ScalarType>(ratio_step) / beta;
               auto const offset = static_cast<ScalarType>(ratio_index) + alphabeta;
-              auto const rmin = std::max(ratio_value - ratio_error, 0.001);
+              auto const rmin = xtd::max(ratio_value - ratio_error, 0.001);
               auto const rmax =
-                  std::min(ratio_value + ratio_error, fast_expf(static_cast<ScalarType>(ratio_step) / beta) - 0.001);
+                  xtd::min(ratio_value + ratio_error, fast_expf(static_cast<ScalarType>(ratio_step) / beta) - 0.001);
               auto const time1 = offset - ratio_step / (fast_expf((stepOverBeta - fast_logf(rmin)) / alpha) - 1.);
               auto const time2 = offset - ratio_step / (fast_expf((stepOverBeta - fast_logf(rmax)) / alpha) - 1.);
 
               // set these guys
               tmax = 0.5 * (time1 + time2);
-              tmaxerr = 0.5 * std::sqrt((time1 - time2) * (time1 - time2));
+              tmaxerr = 0.5 * xtd::sqrt((time1 - time2) * (time1 - time2));
 #ifdef DEBUG_TC_MAKERATIO
               if (ch == 1 || ch == 0)
                 printf(
@@ -332,7 +333,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
 
               ScalarType sumAf = 0;
               ScalarType sumff = 0;
-              const int itmin = std::max(-1, static_cast<int>(std::floor(tmax - alphabeta)));
+              const int itmin = xtd::max(-1, static_cast<int>(xtd::floor(tmax - alphabeta)));
               auto loffset = (static_cast<ScalarType>(itmin) - tmax) * invalphabeta;
               // TODO: data dependence
               for (int it = itmin + 1; it < nsamples; ++it) {
@@ -402,7 +403,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
             if (ltx < iter && !(oddElements && (ltx == iter - 1 && ltx > 0))) {
               // for odd ns, the last guy will just store itself
               // exception is for ltx == 0 and iter==1
-              shr_chi2s[idx.local] = std::min(shr_chi2s[idx.local], shr_chi2s[idx.local + iter]);
+              shr_chi2s[idx.local] = xtd::min(shr_chi2s[idx.local], shr_chi2s[idx.local + iter]);
             }
           }
           alpaka::syncBlockThreads(acc);
@@ -494,7 +495,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
 
             // no div by 0
             auto const tMaxAlphaBeta = tmp_time_max / tmp_time_wgt;
-            auto const tMaxErrorAlphaBeta = 1. / std::sqrt(tmp_time_wgt);
+            auto const tMaxErrorAlphaBeta = 1. / xtd::sqrt(tmp_time_wgt);
 
             tMaxAlphaBetas[ch] = tMaxAlphaBeta;
             tMaxErrorAlphaBetas[ch] = tMaxErrorAlphaBeta;
@@ -683,7 +684,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
           // see cpu version for more info
           if (test_ratio > 5. && accTimeWgt > 0) {
             auto const tMaxRatio = accTimeWgt > 0 ? accTimeMax / accTimeWgt : static_cast<ScalarType>(0);
-            auto const tMaxErrorRatio = accTimeWgt > 0 ? 1. / std::sqrt(accTimeWgt) : static_cast<ScalarType>(0);
+            auto const tMaxErrorRatio = accTimeWgt > 0 ? 1. / xtd::sqrt(accTimeWgt) : static_cast<ScalarType>(0);
 
             if (test_ratio > 10.) {
               g_timeMax[ch] = tMaxRatio;
@@ -836,7 +837,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
 
           auto const diff = adc1 - adc0;
           if (gainId1 == 1 && use_sample(sample_mask, 1) &&
-              std::abs(diff) < 3 * conditionsDev.pedestals_rms_x12()[hashedId]) {
+              xtd::abs(diff) < 3 * conditionsDev.pedestals_rms_x12()[hashedId]) {
             pedestal = (pedestal + static_cast<ScalarType>(adc1)) / 2.;
             num = 2;
           }
@@ -907,7 +908,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
           shrSampleValueErrors[elemIdx] = shrSampleValues[elemIdx] < shrSampleValues[elemIdx + 5]
                                               ? shrSampleValueErrors[elemIdx + 5]
                                               : shrSampleValueErrors[elemIdx];
-          shrSampleValues[elemIdx] = std::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 5]);
+          shrSampleValues[elemIdx] = xtd::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 5]);
         }
         alpaka::syncBlockThreads(acc);
 
@@ -916,7 +917,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
           shrSampleValueErrors[elemIdx] = shrSampleValues[elemIdx] < shrSampleValues[elemIdx + 3]
                                               ? shrSampleValueErrors[elemIdx + 3]
                                               : shrSampleValueErrors[elemIdx];
-          shrSampleValues[elemIdx] = std::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 3]);
+          shrSampleValues[elemIdx] = xtd::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 3]);
         }
         alpaka::syncBlockThreads(acc);
 
@@ -924,7 +925,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
           shrSampleValueErrors[elemIdx] = shrSampleValues[elemIdx] < shrSampleValues[elemIdx + 2]
                                               ? shrSampleValueErrors[elemIdx + 2]
                                               : shrSampleValueErrors[elemIdx];
-          shrSampleValues[elemIdx] = std::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 2]);
+          shrSampleValues[elemIdx] = xtd::max(shrSampleValues[elemIdx], shrSampleValues[elemIdx + 2]);
         }
         alpaka::syncBlockThreads(acc);
 
@@ -1048,7 +1049,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
         auto const timeError = g_timeError[gtx];
         auto const jitter = timeMax - 5 + correction;
         auto const jitterError =
-            std::sqrt(timeError * timeError + timeConstantTerm * timeConstantTerm * 0.04 * 0.04);  // 0.04 = 1./25.
+            xtd::sqrt(timeError * timeError + timeConstantTerm * timeConstantTerm * 0.04 * 0.04);  // 0.04 = 1./25.
 
 #ifdef DEBUG_TIME_CORRECTION
         printf("ch = %d timeMax = %f timeError = %f jitter = %f correction = %f\n",
@@ -1082,7 +1083,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
 
           auto const correctedTime = (timeMax - 5) * 25 + timeCalibConst + offsetTimeValue;
           auto const nterm = timeNconst * rms_x12 / amplitude;
-          auto const sigmat = std::sqrt(nterm * nterm + timeConstantTerm * timeConstantTerm);
+          auto const sigmat = xtd::sqrt(nterm * nterm + timeConstantTerm * timeConstantTerm);
           if (correctedTime > sigmat * threshP || correctedTime < -sigmat * threshM)
             flags[inputGtx] |= 0x1 << EcalUncalibratedRecHit::kOutOfTime;
         }

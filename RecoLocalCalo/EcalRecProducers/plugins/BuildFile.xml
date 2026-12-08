@@ -19,6 +19,7 @@
 
 <library file="alpaka/*.cc" name="RecoLocalCaloEcalRecProducersPluginsPortable">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="HeterogeneousCore/AlpakaCore"/>
   <use name="HeterogeneousCore/AlpakaInterface"/>
   <flags ALPAKA_BACKENDS="1"/>

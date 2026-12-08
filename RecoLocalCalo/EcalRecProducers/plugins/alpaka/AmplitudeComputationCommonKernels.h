@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <limits>
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "CondFormats/EcalObjects/interface/alpaka/EcalMultifitConditionsDevice.h"
 #include "DataFormats/EcalDigi/interface/alpaka/EcalDigiDeviceCollection.h"
@@ -378,7 +379,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
             isBarrel ? conditionsDev.sampleCorrelation_EB_G1().data() : conditionsDev.sampleCorrelation_EE_G1().data();
         auto const hasGainSwitch = hasSwitchToGain6[ch] || hasSwitchToGain1[ch] || isSaturated[ch];
 
-        auto const vidx = std::abs(static_cast<int>(ty) - static_cast<int>(tx));
+        auto const vidx = xtd::abs(static_cast<int>(ty) - static_cast<int>(tx));
 
         // non-divergent branch for all threads per block
         if (hasGainSwitch) {

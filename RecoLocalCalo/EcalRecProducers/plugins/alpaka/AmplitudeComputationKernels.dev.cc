@@ -1,6 +1,7 @@
 #include <cmath>
 #include <limits>
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "CondFormats/EcalObjects/interface/EcalPulseCovariances.h"
 #include "DataFormats/CaloRecHit/interface/MultifitComputations.h"
@@ -30,7 +31,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
 
       // FIXME: ipulse - 5 -> ipulse - firstOffset
       int bx = ipulse - 5;
-      int first_sample_t = std::max(0, bx + 3);
+      int first_sample_t = xtd::max(0, bx + 3);
       int offset = -3 - bx;
 
       auto const value_sq = amplitude * amplitude;
@@ -243,7 +244,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::multifit {
           auto const deltachi2 = chi2_now - chi2;
           chi2 = chi2_now;
 
-          if (std::abs(deltachi2) < 1e-3)
+          if (xtd::abs(deltachi2) < 1e-3)
             break;
         }
 

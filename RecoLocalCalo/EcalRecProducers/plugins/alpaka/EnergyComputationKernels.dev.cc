@@ -1,3 +1,5 @@
+#include <xtd/xtd.h>
+
 #include "CondFormats/EcalObjects/interface/EcalChannelStatusCode.h"
 #include "DataFormats/EcalDetId/interface/EcalSubdetector.h"
 #include "DataFormats/EcalDigi/interface/EcalConstants.h"
@@ -144,7 +146,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::ecal::rechit {
         lasercalib = 1.;
       } else {
         auto const interpolatedTransparencyResponse = interpolatedLaserResponse / interpolatedLinearResponse;
-        lasercalib = 1.f / (std::pow(interpolatedTransparencyResponse, alpha) * interpolatedLinearResponse);
+        lasercalib = 1.f / (xtd::pow(interpolatedTransparencyResponse, alpha) * interpolatedLinearResponse);
       }
     }
 
