@@ -1,6 +1,7 @@
 #include <alpaka/alpaka.hpp>
 #include <algorithm>
 #include <array>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/workdivision.h"
@@ -88,9 +89,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
   }
 
   // margin -> score: the logistic map used by every scorer variant.
-  template <typename TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE float forestScoreFromMargin(TAcc const& acc, const float margin) {
-    return 1.f / (1.f + alpaka::math::exp(acc, -margin));
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE float forestScoreFromMargin(const float margin) {
+    return 1.f / (1.f + xtd::exp(-margin));
   }
 
   // ------------------------------------------------------------------------------
@@ -117,7 +117,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                   PixelTrackScoresSoA::View trackScores) const {
       static_assert(cms::alpakatools::requires_single_thread_per_block_v<TAcc>,
                     "TreeScoreKernel is the single-thread-per-block variant; the others use TreeScoreWarpKernel.");
-      const auto nValid = alpaka::math::min(acc, *nPreselectedTracks, maxPreselectedTracks);
+      const auto nValid = xtd::min(*nPreselectedTracks, maxPreselectedTracks);
       // Tree-outer / track-inner, one pass over the forest per tile of tracks.
       // Per-tile scratch on the block's stack; one thread per block here, so it is block-private.
       std::array<float, kNForestFeatures> features[kForestCpuTrackTile];
@@ -144,7 +144,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             }
           }
           for (int k = 0; k < nTile; ++k) {
-            trackScores[tileBegin + Idx(k)].score() = forestScoreFromMargin(acc, margins[k]);
+            trackScores[tileBegin + Idx(k)].score() = forestScoreFromMargin(margins[k]);
           }
         }
       }
@@ -171,7 +171,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                   const PixelTrackHitFeaturesConstView hitFeatures,
                                   const int* nPreselectedTracks,
                                   PixelTrackScoresSoA::View trackScores) const {
-      const auto nValid = alpaka::math::min(acc, *nPreselectedTracks, maxPreselectedTracks);
+      const auto nValid = xtd::min(*nPreselectedTracks, maxPreselectedTracks);
       const int32_t warpSize = alpaka::warp::getSize(acc);
       const int32_t laneId = static_cast<int32_t>(alpaka::getIdx<alpaka::Block, alpaka::Threads>(acc)[1u]);
       for (auto i : cms::alpakatools::uniform_elements_y(acc, nValid)) {
@@ -189,7 +189,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           partial += alpaka::warp::shfl(acc, partial, laneId ^ off);
         }
         if (laneId == 0) {
-          trackScores[i].score() = forestScoreFromMargin(acc, partial);
+          trackScores[i].score() = forestScoreFromMargin(partial);
         }
       }
     }

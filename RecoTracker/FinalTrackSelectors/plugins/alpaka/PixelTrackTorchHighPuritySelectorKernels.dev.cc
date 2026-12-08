@@ -5,6 +5,7 @@
 #include <cmath>
 #include <type_traits>
 #include <utility>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/prefixScan.h"
@@ -109,7 +110,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             *  - This kernel does not perform compaction; it only prepares the mask
         */
 
-      const auto trackLimit = alpaka::math::min(acc, maxNumberOfTracks, tracks.nTracks());
+      const auto trackLimit = xtd::min(maxNumberOfTracks, tracks.nTracks());
 #ifdef KERNELS_DEBUG
       if (cms::alpakatools::once_per_grid(acc)) {
         printf("nTracks=%d\n", tracks.nTracks());
@@ -167,7 +168,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       // the hit block is allocated only when a model reads it: its extent is the flag
       const bool useHitFeatures = hitFeatures.metadata().size() > 0;
       const auto nPreselected = *nPreselectedTracks;
-      const auto nPreselectedTracksBound = alpaka::math::min(acc, nPreselected, maxPreselectedTracks);
+      const auto nPreselectedTracksBound = xtd::min(nPreselected, maxPreselectedTracks);
 
       for (auto i : cms::alpakatools::uniform_elements(acc, maxPreselectedTracks)) {
         // Case 1: valid preselected track --> extract features
@@ -266,9 +267,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             // -> normalised charge Q*|sin(theta)|; an endcap normal is along z -> Q*|cos(theta)|.
             // Same order of operations as the nano producer, so the two agree bit for bit.
             const float cotTheta = state(kStateCotTheta);
-            const float invHyp = 1.f / std::sqrt(1.f + cotTheta * cotTheta);
+            const float invHyp = 1.f / xtd::sqrt(1.f + cotTheta * cotTheta);
             const float absSinTheta = invHyp;                       // barrel path factor
-            const float absCosTheta = std::abs(cotTheta) * invHyp;  // endcap path factor
+            const float absCosTheta = xtd::abs(cotTheta) * invHyp;  // endcap path factor
             int nPix = 0, nLow = 0;
             float qMin = 0.f, qSum = 0.f, qnMin = 0.f;
             float syMax = 0.f, sySum = 0.f, sxMax = 0.f;
@@ -304,13 +305,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                   qMin = q;
                   qnMin = qn;
                 } else {
-                  qMin = std::min(qMin, q);
-                  qnMin = std::min(qnMin, qn);
+                  qMin = xtd::min(qMin, q);
+                  qnMin = xtd::min(qnMin, qn);
                 }
                 qSum += q;
                 sySum += sy;
-                syMax = std::max(syMax, sy);
-                sxMax = std::max(sxMax, sx);
+                syMax = xtd::max(syMax, sy);
+                sxMax = xtd::max(sxMax, sx);
                 if (qn < kLowChargeThreshold) {
                   ++nLow;
                 }
@@ -430,7 +431,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       // Every thread searches the same array and finds the same count. When everything fits, the
       // count is the number of selected tracks.
       const uint32_t outHitCap = uint32_t(track_hits_out.metadata().size());
-      const auto nSelected = alpaka::math::min(acc, *nSelectedTracks, maxPreselectedTracks);
+      const auto nSelected = xtd::min(*nSelectedTracks, maxPreselectedTracks);
       int nFit = 0;
       {
         int hi = nSelected;
@@ -616,12 +617,12 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
             *  - No compaction is performed in this kernel
         */
       const auto nPreselected = *nPreselectedTracks;
-      const auto nValid = alpaka::math::min(acc, nPreselected, maxPreselectedTracks);
+      const auto nValid = xtd::min(nPreselected, maxPreselectedTracks);
       for (auto i : cms::alpakatools::uniform_elements(acc, nValid)) {
         const auto score = trackScores[i].score();
         float thr = scoreThreshold;
         if (scoreThresholdLowDxy >= 0.) {
-          const float adxy = alpaka::math::abs(acc, fitFeatures[i].dxyBS());
+          const float adxy = xtd::abs(fitFeatures[i].dxyBS());
           const float ramp = (adxy >= float(dxyRampKnee)) ? 0.f : (1.f - adxy / float(dxyRampKnee));
           thr = float(scoreThreshold) + (float(scoreThresholdLowDxy) - float(scoreThreshold)) * ramp;
         }

@@ -12,6 +12,7 @@
 
 // Alpaka includes
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 // CMSSW includes
 #include "DataFormats/TrackSoA/interface/TrackDefinitions.h"
@@ -209,9 +210,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::trackSoAMergerKernels {
             if (square(deltaPhi) + square(track_view[a].eta() - track_view[b].eta()) > maxDeltaR2)
               return false;
 
-            auto const minPt = alpaka::math::min(acc, track_view[a].pt(), track_view[b].pt());
-            if (minPt <= 0.f or
-                alpaka::math::abs(acc, track_view[a].pt() - track_view[b].pt()) > maxRelativePtDifference * minPt)
+            auto const minPt = xtd::fmin(track_view[a].pt(), track_view[b].pt());
+            if (minPt <= 0.f or xtd::abs(track_view[a].pt() - track_view[b].pt()) > maxRelativePtDifference * minPt)
               return false;
 
             constexpr int diagCov[5] = {0, 5, 9, 12, 14};
