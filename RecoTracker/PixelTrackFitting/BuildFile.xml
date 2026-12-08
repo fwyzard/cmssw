@@ -1,4 +1,5 @@
 <use name="alpaka"/>
+<use name="xtd"/>
 <use name="eigen"/>
 <use name="root"/>
 <use name="CommonTools/Statistics"/>

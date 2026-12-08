@@ -5,6 +5,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/Eigenvalues>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "RecoTracker/PixelTrackFitting/interface/alpaka/FitUtils.h"
@@ -34,17 +35,15 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
  * \return incremental radiation lengths that correspond to each segment.
  */
 
-  template <alpaka::concepts::Acc TAcc, typename VNd1, typename VNd2>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeRadLenUniformMaterial(const TAcc& acc,
-                                                                   const VNd1& length_values,
-                                                                   VNd2& rad_lengths) {
+  template <typename VNd1, typename VNd2>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void computeRadLenUniformMaterial(const VNd1& length_values, VNd2& rad_lengths) {
     // Radiation length of the pixel detector in the uniform assumption, with
     // 0.06 rad_len at 16 cm
     constexpr double xx_0_inv = 0.06 / 16.;
     uint n = length_values.rows();
     rad_lengths(0) = length_values(0) * xx_0_inv;
     for (uint j = 1; j < n; ++j) {
-      rad_lengths(j) = alpaka::math::abs(acc, length_values(j) - length_values(j - 1)) * xx_0_inv;
+      rad_lengths(j) = xtd::abs(length_values(j) - length_values(j - 1)) * xx_0_inv;
     }
   }
 
@@ -67,9 +66,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     correspond to the case at eta = 0.
  */
 
-  template <alpaka::concepts::Acc TAcc, typename V4, typename VNd1, typename VNd2, int N>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE auto scatterCovLine(const TAcc& acc,
-                                                     Matrix2d const* cov_sz,
+  template <typename V4, typename VNd1, typename VNd2, int N>
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE auto scatterCovLine(Matrix2d const* cov_sz,
                                                      const V4& fast_fit,
                                                      VNd1 const& s_arcs,
                                                      VNd2 const& z_values,
@@ -80,7 +78,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     riemannFit::printIt(&s_arcs, "Scatter_cov_line - s_arcs: ");
 #endif
     constexpr uint n = N;
-    double p_t = alpaka::math::min(acc, 20., fast_fit(2) * bField);  // limit pt to avoid too small error!!!
+    double p_t = xtd::fmin(20., fast_fit(2) * bField);  // limit pt to avoid too small error!!!
     double p_2 = p_t * p_t * (1. + 1. / sqr(fast_fit(3)));
     VectorNd<N> rad_lengths_S;
     // See documentation at http://eigen.tuxfamily.org/dox/group__TutorialArrayClass.html
@@ -88,7 +86,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     // to transform them into Array-like objects.
     VectorNd<N> s_values = s_arcs.array() * s_arcs.array() + z_values.array() * z_values.array();
     s_values = s_values.array().sqrt();
-    computeRadLenUniformMaterial(acc, s_values, rad_lengths_S);
+    computeRadLenUniformMaterial(s_values, rad_lengths_S);
     VectorNd<N> sig2_S;
     sig2_S = .000225 / p_2 * (1. + 0.038 * rad_lengths_S.array().log()).abs2() * rad_lengths_S.array();
 #ifdef RFIT_DEBUG
@@ -102,9 +100,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     }
     for (uint k = 0; k < n; ++k) {
       for (uint l = k; l < n; ++l) {
-        for (uint i = 0; i < uint(alpaka::math::min(acc, k, l)); ++i) {
-          tmp(k + n, l + n) += alpaka::math::abs(acc, s_values(k) - s_values(i)) *
-                               alpaka::math::abs(acc, s_values(l) - s_values(i)) * sig2_S(i);
+        for (uint i = 0; i < uint(xtd::min(k, l)); ++i) {
+          tmp(k + n, l + n) += xtd::abs(s_values(k) - s_values(i)) * xtd::abs(s_values(l) - s_values(i)) * sig2_S(i);
         }
         tmp(l + n, k + n) = tmp(k + n, l + n);
       }
@@ -134,7 +131,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
   ALPAKA_FN_ACC ALPAKA_FN_INLINE MatrixNd<N> scatter_cov_rad(
       const TAcc& acc, const M2xN& p2D, const V4& fast_fit, VectorNd<N> const& rad, double B) {
     constexpr uint n = N;
-    double p_t = alpaka::math::min(acc, 20., fast_fit(2) * B);  // limit pt to avoid too small error!!!
+    double p_t = xtd::fmin(20., fast_fit(2) * B);  // limit pt to avoid too small error!!!
     double p_2 = p_t * p_t * (1. + 1. / sqr(fast_fit(3)));
     double theta = atan(fast_fit(3));
     theta = theta < 0. ? theta + M_PI : theta;
@@ -148,15 +145,15 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
       const double cross = cross2D(acc, -oVec, pVec);
       const double dot = (-oVec).dot(pVec);
       const double tempAtan2 = atan2(cross, dot);
-      s_values(i) = alpaka::math::abs(acc, tempAtan2 * fast_fit(2));
+      s_values(i) = xtd::abs(tempAtan2 * fast_fit(2));
     }
-    computeRadLenUniformMaterial(acc, s_values * sqrt(1. + 1. / sqr(fast_fit(3))), rad_lengths);
+    computeRadLenUniformMaterial(s_values * sqrt(1. + 1. / sqr(fast_fit(3))), rad_lengths);
     MatrixNd<N> scatter_cov_rad = MatrixNd<N>::Zero();
     VectorNd<N> sig2 = (1. + 0.038 * rad_lengths.array().log()).abs2() * rad_lengths.array();
     sig2 *= 0.000225 / (p_2 * sqr(sin(theta)));
     for (uint k = 0; k < n; ++k) {
       for (uint l = k; l < n; ++l) {
-        for (uint i = 0; i < uint(alpaka::math::min(acc, k, l)); ++i) {
+        for (uint i = 0; i < uint(xtd::min(k, l)); ++i) {
           scatter_cov_rad(k, l) += (rad(k) - rad(i)) * (rad(l) - rad(i)) * sig2(i);
         }
         scatter_cov_rad(l, k) = scatter_cov_rad(k, l);
@@ -872,7 +869,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     // The following matrix will contain errors orthogonal to the rotated S
     // component only, with the Multiple Scattering properly treated!!
     MatrixNd<N> cov_with_ms;
-    scatterCovLine(acc, cov_sz, fast_fit, p2D.row(0), p2D.row(1), theta, bField, cov_with_ms);
+    scatterCovLine(cov_sz, fast_fit, p2D.row(0), p2D.row(1), theta, bField, cov_with_ms);
 #ifdef RFIT_DEBUG
     printIt(cov_sz, "line_fit - cov_sz:");
     printIt(&cov_with_ms, "line_fit - cov_with_ms: ");
@@ -1007,7 +1004,7 @@ namespace riemannFit {
       LineFit line =
           ALPAKA_ACCELERATOR_NAMESPACE::riemannFit::lineFit(acc, *hits, *hits_ge, circle, fast_fit, bField, error);
 
-      ALPAKA_ACCELERATOR_NAMESPACE::riemannFit::par_uvrtopak(acc, circle, bField, error);
+      ALPAKA_ACCELERATOR_NAMESPACE::riemannFit::par_uvrtopak(circle, bField, error);
 
       helix->par << circle.par, line.par;
       if (error) {

@@ -4,6 +4,7 @@
 #include <alpaka/alpaka.hpp>
 
 #include <Eigen/Core>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "RecoTracker/PixelTrackFitting/interface/alpaka/FitUtils.h"
@@ -58,11 +59,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     
     \return the variance of the planar angle ((theta_0)^2 /3).
   */
-  template <alpaka::concepts::Acc TAcc>
   ALPAKA_FN_ACC ALPAKA_FN_INLINE double multScatt(
-      const TAcc& acc, const double& length, const double bField, const double radius, int layer, double slope) {
+      const double& length, const double bField, const double radius, int layer, double slope) {
     // limit R to 20GeV...
-    auto pt2 = alpaka::math::min(acc, 20., bField * radius);
+    auto pt2 = xtd::fmin(20., bField * radius);
     pt2 *= pt2;
     constexpr double inv_X0 = 0.06 / 16.;  //!< inverse of radiation length of the material in cm
     //if(Layer==1) XXI_0=0.06/16.;
@@ -72,8 +72,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     //! number between 1/3 (uniform material) and 1 (thin scatterer) to be manually tuned
     constexpr double geometry_factor = 0.7;
     constexpr double fact = geometry_factor * riemannFit::sqr(13.6 / 1000.);
-    return fact / (pt2 * (1. + riemannFit::sqr(slope))) * (alpaka::math::abs(acc, length) * inv_X0) *
-           riemannFit::sqr(1. + 0.038 * log(alpaka::math::abs(acc, length) * inv_X0));
+    return fact / (pt2 * (1. + riemannFit::sqr(slope))) * (xtd::abs(length) * inv_X0) *
+           riemannFit::sqr(1. + 0.038 * log(xtd::abs(length) * inv_X0));
   }
 
   /*!
@@ -83,10 +83,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     
     \return 2D rotation matrix.
   */
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE riemannFit::Matrix2d rotationMatrix(const TAcc& acc, double slope) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE riemannFit::Matrix2d rotationMatrix(double slope) {
     riemannFit::Matrix2d rot;
-    rot(0, 0) = 1. / alpaka::math::sqrt(acc, 1. + riemannFit::sqr(slope));
+    rot(0, 0) = 1. / xtd::sqrt(1. + riemannFit::sqr(slope));
     rot(0, 1) = slope * rot(0, 0);
     rot(1, 0) = -rot(0, 1);
     rot(1, 1) = rot(0, 0);
@@ -104,9 +103,10 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     \param y0 y coordinate of the translation vector.
     \param jacobian passed by reference in order to save stack.
   */
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void translateKarimaki(
-      const TAcc& acc, karimaki_circle_fit& circle, double x0, double y0, riemannFit::Matrix3d& jacobian) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void translateKarimaki(karimaki_circle_fit& circle,
+                                                        double x0,
+                                                        double y0,
+                                                        riemannFit::Matrix3d& jacobian) {
     // Avoid multiple access to the circle.par vector.
     using scalar = typename std::remove_reference<decltype(circle.par(0))>::type;
     scalar phi = circle.par(0);
@@ -114,8 +114,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     scalar rho = circle.par(2);
 
     // Avoid repeated trig. computations
-    scalar sinPhi = alpaka::math::sin(acc, phi);
-    scalar cosPhi = alpaka::math::cos(acc, phi);
+    scalar sinPhi = xtd::sin(phi);
+    scalar cosPhi = xtd::cos(phi);
 
     // Intermediate computations for the circle parameters
     scalar deltaPara = x0 * cosPhi + y0 * sinPhi;
@@ -124,7 +124,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     scalar tempC = -rho * y0 + tempSmallU * cosPhi;
     scalar tempB = rho * x0 + tempSmallU * sinPhi;
     scalar tempA = 2. * deltaOrth + rho * (riemannFit::sqr(deltaOrth) + riemannFit::sqr(deltaPara));
-    scalar tempU = alpaka::math::sqrt(acc, 1. + rho * tempA);
+    scalar tempU = xtd::sqrt(1. + rho * tempA);
 
     // Intermediate computations for the error matrix transform
     scalar xi = 1. / (riemannFit::sqr(tempB) + riemannFit::sqr(tempC));
@@ -137,7 +137,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
 
     // translated circle parameters
     // phi
-    circle.par(0) = alpaka::math::atan2(acc, tempB, tempC);
+    circle.par(0) = xtd::atan2(tempB, tempC);
     // d
     circle.par(1) = tempA / (1 + tempU);
     // rho after translation. It is invariant, so noop
@@ -176,7 +176,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
 
     const double slope = -results.qCharge / fast_fit(3);
 
-    riemannFit::Matrix2d rotMat = rotationMatrix(acc, slope);
+    riemannFit::Matrix2d rotMat = rotationMatrix(slope);
 
     // calculate radii and s
     results.radii = hits.block(0, 0, 2, n) - fast_fit.head(2) * riemannFit::MatrixXd::Constant(1, n, 1);
@@ -185,7 +185,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
       dVec = results.radii.block(0, i, 2, 1);
       results.sTransverse(i) =
           results.qCharge * fast_fit(2) *
-          alpaka::math::atan2(acc, riemannFit::cross2D(acc, dVec, eVec), dVec.dot(eVec));  // calculates the arc length
+          xtd::atan2(riemannFit::cross2D(acc, dVec, eVec), dVec.dot(eVec));  // calculates the arc length
     }
     riemannFit::VectorNd<n> zVec = hits.block(2, 0, 1, n).transpose();
 #ifdef BL_DEEPDEBUG
@@ -216,9 +216,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     //calculate varBeta
     results.varBeta(0) = results.varBeta(n - 1) = 0;
     for (u_int i = 1; i < n - 1; i++) {
-      results.varBeta(i) =
-          multScatt(acc, results.sTotal(i + 1) - results.sTotal(i), bField, fast_fit(2), i + 2, slope) +
-          multScatt(acc, results.sTotal(i) - results.sTotal(i - 1), bField, fast_fit(2), i + 1, slope);
+      results.varBeta(i) = multScatt(results.sTotal(i + 1) - results.sTotal(i), bField, fast_fit(2), i + 2, slope) +
+                           multScatt(results.sTotal(i) - results.sTotal(i - 1), bField, fast_fit(2), i + 1, slope);
     }
   }
 
@@ -300,8 +299,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     result(1) = hits(1, 0) + (a(0) * c.squaredNorm() + c(0) * a.squaredNorm()) * tmp;
     // check Wikipedia for these formulas
 
-    result(2) = alpaka::math::sqrt(acc, a.squaredNorm() * b.squaredNorm() * c.squaredNorm()) /
-                (2. * alpaka::math::abs(acc, riemannFit::cross2D(acc, b, a)));
+    result(2) = xtd::sqrt(a.squaredNorm() * b.squaredNorm() * c.squaredNorm()) /
+                (2. * xtd::abs(riemannFit::cross2D(acc, b, a)));
     // Using Math Olympiad's formula R=abc/(4A)
 
     const riemannFit::Vector2d d = hits.block(0, 0, 2, 1) - result.head(2);
@@ -366,7 +365,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
       vMat(0, 0) = hits_ge.col(i)[0];               // x errors
       vMat(0, 1) = vMat(1, 0) = hits_ge.col(i)[1];  // cov_xy
       vMat(1, 1) = hits_ge.col(i)[2];               // y errors
-      rotMat = rotationMatrix(acc, -radii(0, i) / radii(1, i));
+      rotMat = rotationMatrix(-radii(0, i) / radii(1, i));
       weightsVec(i) =
           1. / ((rotMat * vMat * rotMat.transpose())(1, 1));  // compute the orthogonal weight point by point
     }
@@ -421,7 +420,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     auto eMinusd = eVec - dVec;
     auto eMinusd2 = eMinusd.squaredNorm();
     auto tmp1 = 1. / eMinusd2;
-    auto tmp2 = alpaka::math::sqrt(acc, riemannFit::sqr(fast_fit(2)) - 0.25 * eMinusd2);
+    auto tmp2 = xtd::sqrt(riemannFit::sqr(fast_fit(2)) - 0.25 * eMinusd2);
 
     circle_results.par << atan2(eMinusd(1), eMinusd(0)), circle_results.qCharge * (tmp2 - fast_fit(2)),
         circle_results.qCharge * (1. / fast_fit(2) + uVec(n));
@@ -442,13 +441,13 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
 
     //...Translate in the system in which the first corrected hit is the origin, adding the m.s. correction...
 
-    translateKarimaki(acc, circle_results, 0.5 * eMinusd(0), 0.5 * eMinusd(1), jacobian);
+    translateKarimaki(circle_results, 0.5 * eMinusd(0), 0.5 * eMinusd(1), jacobian);
     circle_results.cov(0, 0) +=
-        (1 + riemannFit::sqr(slope)) * multScatt(acc, sTotal(1) - sTotal(0), bField, fast_fit(2), 2, slope);
+        (1 + riemannFit::sqr(slope)) * multScatt(sTotal(1) - sTotal(0), bField, fast_fit(2), 2, slope);
 
     //...And translate back to the original system
 
-    translateKarimaki(acc, circle_results, dVec(0), dVec(1), jacobian);
+    translateKarimaki(circle_results, dVec(0), dVec(1), jacobian);
 
     // compute chi2
     circle_results.chi2 = 0;
@@ -503,7 +502,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
 #ifdef BL_DEEPDEBUG
     printf("Slope: %e, charge: %d, curvature: %e\n", slope, data.qCharge, fast_fit(3));
 #endif
-    riemannFit::Matrix2d rotMat = rotationMatrix(acc, slope);
+    riemannFit::Matrix2d rotMat = rotationMatrix(slope);
 
     riemannFit::Matrix3d vMat = riemannFit::Matrix3d::Zero();  // covariance matrix XYZ
     riemannFit::Matrix2x3d jacobXYZtosZ =
@@ -543,7 +542,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
     line_results.par << (uVec(1) - uVec(0)) / (sTotal(1) - sTotal(0)), uVec(0);
     auto idiff = 1. / (sTotal(1) - sTotal(0));
     line_results.cov << (iMat(0, 0) - 2 * iMat(0, 1) + iMat(1, 1)) * riemannFit::sqr(idiff) +
-                            multScatt(acc, sTotal(1) - sTotal(0), bField, fast_fit(2), 2, slope),
+                            multScatt(sTotal(1) - sTotal(0), bField, fast_fit(2), 2, slope),
         (iMat(0, 1) - iMat(0, 0)) * idiff, (iMat(0, 1) - iMat(0, 0)) * idiff, iMat(0, 0);
 
     // translate to the original SZ system
@@ -636,8 +635,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::brokenline {
 
       // the circle fit gives k, but here we want p_t, so let's change the parameter and the covariance matrix
       jacobian << 1., 0, 0, 0, 1., 0, 0, 0,
-          -alpaka::math::abs(acc, circle.par(2)) * bField / (riemannFit::sqr(circle.par(2)) * circle.par(2));
-      circle.par(2) = bField / alpaka::math::abs(acc, circle.par(2));
+          -xtd::abs(circle.par(2)) * bField / (riemannFit::sqr(circle.par(2)) * circle.par(2));
+      circle.par(2) = bField / xtd::abs(circle.par(2));
       circle.cov = jacobian * circle.cov * jacobian.transpose();
 
       helix->par << circle.par, line.par;

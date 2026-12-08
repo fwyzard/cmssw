@@ -4,6 +4,7 @@
 #include <alpaka/alpaka.hpp>
 
 #include <Eigen/Core>
+#include <xtd/xtd.h>
 
 #include "DataFormats/Math/interface/choleskyInversion.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
@@ -134,15 +135,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     \param B magnetic field in Gev/cm/c unit.
     \param error flag for errors computation.
   */
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void par_uvrtopak(const TAcc& acc,
-                                                   CircleFit& circle,
-                                                   const double B,
-                                                   const bool error) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void par_uvrtopak(CircleFit& circle, const double B, const bool error) {
     Vector3d par_pak;
     const double temp0 = circle.par.head(2).squaredNorm();
-    const double temp1 = alpaka::math::sqrt(acc, temp0);
-    par_pak << alpaka::math::atan2(acc, circle.qCharge * circle.par(0), -circle.qCharge * circle.par(1)),
+    const double temp1 = xtd::sqrt(temp0);
+    par_pak << xtd::atan2(circle.qCharge * circle.par(0), -circle.qCharge * circle.par(1)),
         circle.qCharge * (temp1 - circle.par(2)), circle.par(2) * B;
     if (error) {
       const double temp2 = sqr(circle.par(0)) * 1. / temp0;
@@ -161,12 +158,11 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::riemannFit {
     \param circle_uvr parameter (X0,Y0,R), covariance matrix to
     be transformed and particle charge.
   */
-  template <alpaka::concepts::Acc TAcc>
-  ALPAKA_FN_ACC ALPAKA_FN_INLINE void fromCircleToPerigee(const TAcc& acc, CircleFit& circle) {
+  ALPAKA_FN_ACC ALPAKA_FN_INLINE void fromCircleToPerigee(CircleFit& circle) {
     Vector3d par_pak;
     const double temp0 = circle.par.head(2).squaredNorm();
-    const double temp1 = alpaka::math::sqrt(acc, temp0);
-    par_pak << alpaka::math::atan2(acc, circle.qCharge * circle.par(0), -circle.qCharge * circle.par(1)),
+    const double temp1 = xtd::sqrt(temp0);
+    par_pak << xtd::atan2(circle.qCharge * circle.par(0), -circle.qCharge * circle.par(1)),
         circle.qCharge * (temp1 - circle.par(2)), circle.qCharge / circle.par(2);
 
     const double temp2 = sqr(circle.par(0)) * 1. / temp0;
