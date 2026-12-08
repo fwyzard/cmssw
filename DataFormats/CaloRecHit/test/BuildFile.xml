@@ -14,6 +14,7 @@
 </iftool>
 
 <bin name="TestCaloClusterSoA" file="alpaka/TestCaloClusterSoA.dev.cc">
+  <use name="xtd"/>
   <use name="catch2"/>
   <use name="eigen"/>
   <use name="DataFormats/CaloRecHit"/>
