@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <sstream>
 #include <cmath>
+#include <xtd/xtd.h>
 
 // CMSSW imports
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
@@ -62,7 +63,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
       auto quantize = [](float value, float lsb, int maxCode) -> uint32_t {
         if (!(lsb > 0.f))
           return 0u;
-        int code = static_cast<int>(std::round(value / lsb));
+        int code = static_cast<int>(xtd::round(value / lsb));
         if (!(code > 0.f))
           return 0u;
         return static_cast<uint32_t>(code < 0 ? 0 : (code > maxCode ? maxCode : code));
