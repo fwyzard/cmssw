@@ -7,6 +7,7 @@
 #include <limits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "CondFormats/SiPixelObjects/interface/SiPixelGainCalibrationForHLTLayout.h"
 #include "CondFormats/SiPixelObjects/interface/alpaka/SiPixelGainCalibrationForHLTUtilities.h"
@@ -69,7 +70,7 @@ namespace calibPixel {
 #ifdef GPU_DEBUG
           auto old_adc = dvgi.adc();
 #endif
-          dvgi.adc() = std::max(100, int(vcal * conversionFactor + offset));
+          dvgi.adc() = xtd::max(100, int(vcal * conversionFactor + offset));
 #ifdef GPU_DEBUG
           if (cms::alpakatools::once_per_grid(acc)) {
             printf(
@@ -130,7 +131,7 @@ namespace calibPixel {
             }
             adc_int += int(Phase2DigiBaseline);
           }
-          dvgi.adc() = std::min(adc_int, int(std::numeric_limits<uint16_t>::max()));
+          dvgi.adc() = xtd::min(adc_int, int(std::numeric_limits<uint16_t>::max()));
         }
       }
     }

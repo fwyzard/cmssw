@@ -8,6 +8,7 @@
 #include <type_traits>
 
 #include <alpaka/alpaka.hpp>
+#include <xtd/xtd.h>
 
 #include "DataFormats/SiPixelClusterSoA/interface/ClusteringConstants.h"
 #include "FWCore/Utilities/interface/DeviceGlobal.h"
@@ -548,14 +549,14 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::pixelClustering {
               // The histogram is in shared memory and is not modified within the loop, so all threads in the block
               // take the same decision.
               const uint32_t nearFirst = (firstCol > 0) ? firstCol - 1 : 0;
-              const uint32_t nearLast = std::min(firstCol + morphing::stripCols + 1, nCols);
+              const uint32_t nearLast = xtd::min(firstCol + morphing::stripCols + 1, nCols);
               if (hist.off[Hist::bin(nearLast)] == hist.off[Hist::bin(nearFirst)])
                 continue;
 
               // the buffers start `halo` columns before the strip; columns outside the module stay empty
               const int32_t bufferFirstCol = static_cast<int32_t>(firstCol) - static_cast<int32_t>(morphing::halo);
-              const uint32_t loadFirst = std::max(bufferFirstCol, 0);
-              const uint32_t loadLast = std::min(static_cast<uint32_t>(bufferFirstCol + morphing::bufferCols), nCols);
+              const uint32_t loadFirst = xtd::max(bufferFirstCol, 0);
+              const uint32_t loadLast = xtd::min(static_cast<uint32_t>(bufferFirstCol + morphing::bufferCols), nCols);
 
               for (uint32_t i : cms::alpakatools::independent_group_elements(acc, bufferWords)) {
                 image[i] = 0;
@@ -840,7 +841,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE::pixelClustering {
             ALPAKA_ASSERT_ACC(m != i or otherIsFake != isFake);
             ALPAKA_ASSERT_ACC(int(my) - int(iy) >= 0);
             ALPAKA_ASSERT_ACC(int(my) - int(iy) <= 1);
-            if (std::abs(int(mx) - int(ix)) <= 1) {
+            if (xtd::abs(int(mx) - int(ix)) <= 1) {
               auto l = nnn[k]++;
               ALPAKA_ASSERT_ACC(l < maxNeighbours);
               nn[k][l] = *p;

@@ -5,6 +5,7 @@
 #include <optional>
 #include <utility>
 #include <cassert>
+#include <xtd/xtd.h>
 
 #include "HeterogeneousCore/AlpakaInterface/interface/config.h"
 #include "HeterogeneousCore/AlpakaInterface/interface/memory.h"
@@ -107,7 +108,7 @@ namespace pixelDetails {
                                                               uint32_t adc,
                                                               uint32_t flag = 0) {
     constexpr pixelchannelidentifierimpl::Packing thePacking = packing();
-    adc = std::min(adc, uint32_t(thePacking.max_adc));
+    adc = xtd::min(adc, uint32_t(thePacking.max_adc));
 
     return (row << thePacking.row_shift) | (col << thePacking.column_shift) | (adc << thePacking.adc_shift);
   }

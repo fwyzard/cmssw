@@ -16,6 +16,7 @@
 
 <library file="alpaka/*.cc" name="RecoLocalTrackerSiPixelClusterizerPluginsPortable">
   <use name="alpaka"/>
+  <use name="xtd"/>
   <use name="CalibTracker/Records"/>
   <use name="DataFormats/Portable"/>
   <use name="FWCore/Framework"/>
